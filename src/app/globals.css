@@ -1,0 +1,223 @@
+@import "tailwindcss";
+
+/*
+ * Sistema de diseño Tradeway — liquid glass sobre UI espacial.
+ * Guiado por inspo/spacialagents.jpeg: fondo luminoso neutro, paneles de
+ * vidrio con borde especular, acentos por agente, profundidad en capas.
+ */
+
+@theme {
+  --color-ink: #1c1c1e;
+  --color-ink-2: #3a3a3c;
+  --color-mut: #8a8a8f;
+  --color-mut-2: #b3b3ba;
+  --color-line: #e6e6eb;
+  --color-accent: #2f7cf6;
+
+  --color-ag-recepcion: #eab308;
+  --color-ag-documentos: #3b82f6;
+  --color-ag-normativa: #a855f7;
+  --color-ag-aduana: #f97316;
+  --color-ag-logistica: #22c55e;
+  --color-ag-memoria: #0ea5e9;
+
+  --color-ok: #22c55e;
+  --color-warn: #f59e0b;
+  --color-err: #ef4444;
+
+  --font-sans: "Inter", "SF Pro Display", system-ui, -apple-system, sans-serif;
+  --font-mono: "SF Mono", ui-monospace, "JetBrains Mono", Menlo, monospace;
+
+  --radius-glass: 1.25rem;
+}
+
+/* ───────────────────────── Fondo espacial ─────────────────────────
+ * El vidrio necesita algo que difuminar: el fondo lleva manchas de
+ * color suaves y una luz radial superior, como el inspo. */
+.bg-spatial {
+  background:
+    radial-gradient(52% 44% at 22% 8%, rgba(47, 124, 246, 0.10), transparent 62%),
+    radial-gradient(44% 40% at 82% 12%, rgba(168, 85, 247, 0.08), transparent 60%),
+    radial-gradient(50% 46% at 68% 88%, rgba(34, 197, 94, 0.07), transparent 60%),
+    radial-gradient(46% 42% at 12% 82%, rgba(249, 115, 22, 0.06), transparent 60%),
+    radial-gradient(120% 90% at 50% -12%, #fdfdff 0%, #f1f1f6 52%, #e9e9ef 100%);
+}
+
+/* ───────────────────────── Vidrio ───────────────────────── */
+
+/* Tarjeta de vidrio principal: consola, panel de memoria, modales. */
+.glass {
+  background: linear-gradient(
+    160deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.62) 100%
+  );
+  -webkit-backdrop-filter: blur(28px) saturate(1.7);
+  backdrop-filter: blur(28px) saturate(1.7);
+  border-radius: var(--radius-glass);
+  border: 1px solid rgba(255, 255, 255, 0.65);
+  box-shadow:
+    0 24px 48px -16px rgba(24, 28, 55, 0.18),
+    0 4px 12px -4px rgba(24, 28, 55, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* Vidrio sutil: chips, botones secundarios, celdas. */
+.glass-soft {
+  background: rgba(255, 255, 255, 0.55);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 6px 16px -6px rgba(24, 28, 55, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Columnas laterales del shell: vidrio casi opaco, sin sombra fuerte. */
+.glass-panel {
+  background: rgba(252, 252, 254, 0.72);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6);
+  backdrop-filter: blur(24px) saturate(1.6);
+  border-right: 1px solid rgba(28, 28, 30, 0.06);
+}
+
+/* Reflejo especular superior — la firma "liquid": una luz que cruza.
+ * OJO: no fija position; el elemento que la use debe estar posicionado
+ * (absolute/relative) para que el ::before se ancle a él. */
+.glass-sheen {
+  overflow: hidden;
+}
+.glass-sheen::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 46%;
+  border-radius: inherit;
+  background: linear-gradient(
+    172deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.12) 48%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+/* Superficie de la Memoria: el espacio de IA se tiñe con su gradiente
+ * azul-violeta para distinguirse de las tarjetas de datos (blancas).
+ * Definida después de .glass para ganar el cascade. */
+.glass-memoria {
+  background: linear-gradient(
+    165deg,
+    rgba(224, 242, 254, 0.86) 0%,
+    rgba(232, 229, 254, 0.74) 100%
+  );
+}
+
+/* ───────────────────────── Piso isométrico ─────────────────────────
+ * El piso son dos rombos apilados: .iso-floor-depth (el canto oscuro,
+ * desplazado hacia abajo) y .iso-floor (la superficie con la retícula).
+ * Las estaciones se posicionan en % DENTRO del contenedor del piso,
+ * así siempre quedan sobre la plataforma sin importar el viewport. */
+.iso-floor {
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background:
+    linear-gradient(115deg, rgba(28, 28, 30, 0.05) 1px, transparent 1px),
+    linear-gradient(65deg, rgba(28, 28, 30, 0.05) 1px, transparent 1px),
+    radial-gradient(70% 70% at 50% 38%, #f6f3ee 0%, #ece8e0 58%, #e2ddd3 100%);
+  background-size: 44px 44px, 44px 44px, 100% 100%;
+}
+.iso-floor-depth {
+  position: absolute;
+  inset: 0;
+  top: 16px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: linear-gradient(180deg, #c9c2b4 0%, #b3ab9b 100%);
+  filter: drop-shadow(0 34px 34px rgba(30, 30, 62, 0.22));
+}
+/* Borde luminoso de la superficie */
+.iso-floor::after {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55);
+}
+
+/* Losa isométrica de una estación: rombo 2:1 con canto. */
+.iso-tile {
+  position: relative;
+  transform: rotate(45deg) scaleY(0.5) ;
+  border-radius: 14%;
+  background: linear-gradient(135deg, #ffffff 0%, #f2f1f5 100%);
+  box-shadow:
+    6px 6px 0 0 rgba(178, 172, 158, 0.9),
+    18px 18px 26px rgba(30, 30, 62, 0.22);
+}
+.iso-tile-hot {
+  background: linear-gradient(135deg, #fff5f5 0%, #ffe4e4 100%);
+  box-shadow:
+    6px 6px 0 0 rgba(214, 134, 134, 0.85),
+    18px 18px 26px rgba(190, 60, 60, 0.28),
+    0 0 0 5px rgba(248, 113, 113, 0.18);
+}
+
+/* Camino punteado que conecta las estaciones sobre el piso */
+.iso-path {
+  position: absolute;
+  height: 2px;
+  background-image: linear-gradient(90deg, rgba(28, 28, 30, 0.22) 0 6px, transparent 6px 13px);
+  background-size: 13px 2px;
+}
+
+/* Sombra elíptica bajo un elemento que "flota" sobre el piso */
+.iso-shadow {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 9999px;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(30, 30, 62, 0.28), transparent 70%);
+}
+
+/* ───────────────────────── Animaciones ───────────────────────── */
+
+@keyframes pulse-ring {
+  0% { transform: scale(0.85); opacity: 0.5; }
+  80% { transform: scale(1.45); opacity: 0; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.agent-busy::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  border: 2px solid currentColor;
+  animation: pulse-ring 1.8s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+}
+
+@keyframes float-soft {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+.float-soft { animation: float-soft 5s ease-in-out infinite; }
+
+@keyframes slide-in-ev {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.ev-enter { animation: slide-in-ev 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+
+/* Scrollbars discretos, acordes al vidrio */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(28, 28, 30, 0.18) transparent;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}

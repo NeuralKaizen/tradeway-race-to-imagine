@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Panel flotante v2 · terminal legible</title>
+<style>
+  :root { --line:#e6e6eb; --ink:#1c1c1e; --mut:#8a8a8f; --blue:#2f7cf6; --soft:#f4f4f6;
+          --card:0 8px 28px rgba(20,20,40,.14), 0 1px 3px rgba(20,20,40,.08);
+          --mono:ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html,body { height:100%; }
+  body { font-family:system-ui,-apple-system,sans-serif; color:var(--ink); background:var(--soft);
+         display:flex; flex-direction:column; overflow:hidden; }
+
+  .top { height:52px; background:#fff; border-bottom:1px solid var(--line); display:flex;
+         align-items:center; gap:14px; padding:0 18px; flex:none; z-index:20; }
+  .mark { font-weight:700; font-size:13px; letter-spacing:.08em; }
+  .kbar { flex:1; max-width:500px; background:var(--soft); border:1px solid var(--line); border-radius:9px;
+          padding:7px 13px; font-size:13px; color:var(--mut); display:flex; }
+  .kbar .k { margin-left:auto; font-size:11px; }
+  .tenant { margin-left:auto; font-size:13px; color:#3a3a3c; display:flex; align-items:center; gap:8px; }
+  .sq { width:24px; height:24px; border-radius:7px; background:#0f766e; color:#fff; font-size:11px;
+        font-weight:700; display:flex; align-items:center; justify-content:center; }
+
+  .body { flex:1; display:flex; min-height:0; }
+
+  .rail { width:66px; background:#fff; border-right:1px solid var(--line); padding:12px 0;
+          display:flex; flex-direction:column; align-items:center; gap:4px; flex:none; z-index:15; }
+  .ri { width:50px; height:46px; border-radius:10px; display:flex; flex-direction:column;
+        align-items:center; justify-content:center; gap:3px; font-size:9px; color:var(--mut); }
+  .ri i { font-style:normal; font-size:17px; }
+  .ri.on { background:#e8f1ff; color:var(--blue); font-weight:600; }
+
+  .ops { width:230px; background:#fff; border-right:1px solid var(--line); padding:16px 12px;
+         flex:none; z-index:15; }
+  .cap { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:0 6px 10px; }
+  .op { display:flex; gap:10px; padding:9px 10px; border-radius:9px; margin-bottom:3px; align-items:center; }
+  .op.sel { background:#e8f1ff; }
+  .pip { width:7px; height:7px; border-radius:50%; flex:none; }
+  .op .n { font-size:13px; font-weight:600; }
+  .op .s { font-size:11.5px; color:var(--mut); }
+  .op.sel .n { color:var(--blue); }
+  .op .bad { margin-left:auto; font-size:10px; font-weight:700; color:#b91c1c;
+             background:#fee2e2; border-radius:20px; padding:1px 7px; }
+
+  .canvas { flex:1; position:relative; min-width:0;
+            background:radial-gradient(120% 100% at 50% -20%,#fcfcff 0%,#eeeef3 55%,#e6e6ec 100%); }
+  .canvas-head { position:absolute; top:16px; left:20px; display:flex; align-items:center; gap:10px; z-index:4; }
+  .canvas-head .t { font-size:13px; font-weight:600; }
+  .canvas-head .sub { font-size:12px; color:var(--mut); }
+  .zoom { position:absolute; top:14px; right:calc(352px + 20px); display:flex; gap:6px; z-index:4; }
+  .zoom span { width:28px; height:28px; border-radius:8px; background:#fff; border:1px solid var(--line);
+               font-size:13px; display:flex; align-items:center; justify-content:center; color:var(--mut);
+               box-shadow:0 1px 3px rgba(0,0,0,.06); }
+
+  .stage { position:absolute; left:0; top:36px; right:352px; bottom:250px; }
+  .floor { position:absolute; left:50%; top:52%; width:min(88%,720px); aspect-ratio:2.15/1;
+           transform:translate(-50%,-50%); background:#eae7e1;
+           clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+           background-image:linear-gradient(115deg,rgba(0,0,0,.04) 1px,transparent 1px),
+                            linear-gradient(65deg,rgba(0,0,0,.04) 1px,transparent 1px);
+           background-size:38px 38px; filter:drop-shadow(0 26px 34px rgba(30,30,60,.13)); }
+  .st { position:absolute; transform:translate(-50%,-50%); text-align:center; width:112px; }
+  .plate { width:66px; height:38px; margin:0 auto; border-radius:9px; background:#fff;
+           border:1px solid #dcdce2; box-shadow:0 6px 14px rgba(0,0,0,.13); position:relative;
+           transform:skewY(-12deg); }
+  .plate.hot { border-color:#f87171; box-shadow:0 0 0 4px rgba(248,113,113,.18),0 6px 14px rgba(0,0,0,.13); }
+  .stl { font-size:11px; color:#57575c; margin-top:12px; line-height:1.3; }
+  .agent { position:absolute; left:50%; top:-17px; transform:translateX(-50%) skewY(12deg);
+           width:23px; height:23px; border-radius:50%; border:2.5px solid #fff;
+           box-shadow:0 3px 8px rgba(0,0,0,.28); color:#fff; font-size:10px; font-weight:700;
+           display:flex; align-items:center; justify-content:center; }
+  .agent.busy::after { content:''; position:absolute; inset:-6px; border-radius:50%;
+                       border:2px solid currentColor; opacity:.25; }
+  .cargo { position:absolute; background:#fff; border:1px solid #dcdce2; border-radius:7px;
+           padding:3px 9px; font-size:10.5px; font-weight:600; box-shadow:0 4px 10px rgba(0,0,0,.13);
+           display:flex; align-items:center; gap:5px; }
+  .cargo .d { width:6px; height:6px; border-radius:50%; }
+  .bubble { position:absolute; background:#fff5f5; border:1px solid #fecaca; border-radius:10px;
+            padding:7px 12px; font-size:11.5px; color:#b91c1c; font-weight:600;
+            box-shadow:0 8px 22px rgba(0,0,0,.12); white-space:nowrap; }
+
+  .float { position:absolute; background:#fff; border:1px solid rgba(0,0,0,.06); border-radius:14px;
+           box-shadow:var(--card); overflow:hidden; z-index:6; }
+
+  .console { left:18px; right:370px; bottom:18px; height:226px; display:flex; flex-direction:column; }
+  .tabs { display:flex; align-items:center; gap:2px; padding:0 8px; border-bottom:1px solid var(--line);
+          background:#fbfbfd; flex:none; }
+  .tab { padding:9px 13px; font-size:11px; letter-spacing:.05em; text-transform:uppercase;
+         color:var(--mut); cursor:pointer; border-bottom:2px solid transparent; font-weight:600; }
+  .tab.on { color:var(--ink); border-bottom-color:var(--blue); }
+  .tab .cnt { background:#fee2e2; color:#b91c1c; border-radius:20px; padding:0 6px; margin-left:5px; font-size:10px; }
+  .tabs .right { margin-left:auto; display:flex; gap:4px; padding-right:4px; align-items:center; }
+  .tabs .right span { height:24px; min-width:24px; padding:0 6px; border-radius:6px; display:flex;
+                      align-items:center; justify-content:center; color:var(--mut); font-size:12px; cursor:pointer; }
+  .tabs .right span.raw { font-family:var(--mono); font-weight:700; border:1px solid var(--line); background:#fff; }
+  .tabs .right span.raw.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .pane { flex:1; overflow-y:auto; display:none; }
+  .pane.on { display:block; }
+
+  /* ---------- TERMINAL LEGIBLE ---------- */
+  .term { font-family:var(--mono); font-size:12px; padding:9px 4px 11px; }
+  .tl { display:grid; grid-template-columns:74px 104px 1fr auto; gap:12px; align-items:baseline;
+        padding:3.5px 14px; }
+  .tl:hover { background:#fafafc; }
+  .tl .ts { color:#b3b3ba; font-size:11px; }
+  .tl .ag { font-weight:700; font-size:11.5px; }
+  .tl .msg { color:#3a3a3c; line-height:1.5; }
+  .tl .msg b { color:var(--ink); font-weight:700; }
+  .tl .msg .q { color:#8a8a8f; }
+  .tl .res { font-size:10.5px; font-weight:700; border-radius:20px; padding:1px 9px; white-space:nowrap;
+             font-family:system-ui,sans-serif; letter-spacing:.02em; }
+  .res.ok   { background:#e9f7ef; color:#15803d; }
+  .res.warn { background:#fef6e7; color:#b45309; }
+  .res.err  { background:#fdecec; color:#b91c1c; }
+  .res.wait { background:#f0f0f3; color:#71717a; }
+  .res.act  { background:#e8f1ff; color:#1d5fd0; }
+  .tl.sep { border-top:1px dashed #ececf1; margin-top:5px; padding-top:8px; }
+  .tl .grp { grid-column:1/-1; font-family:system-ui,sans-serif; font-size:10px; text-transform:uppercase;
+             letter-spacing:.08em; color:#b3b3ba; }
+
+  /* ---------- TERMINAL CRUDA ---------- */
+  .raw { font-family:var(--mono); font-size:11.5px; line-height:1.75; padding:11px 16px; color:#48484a; }
+  .raw .ts { color:#a6a6ac; }
+  .raw .ok { color:#15803d; } .raw .warn { color:#b45309; } .raw .err { color:#b91c1c; }
+
+  .probs { padding:12px 14px; }
+  .prob { border:1px solid #fecaca; background:#fff8f8; border-radius:10px; padding:11px 13px; margin-bottom:10px; }
+  .prob.warn { border-color:#fde68a; background:#fffcf2; }
+  .prob .h { font-weight:600; font-size:13px; margin-bottom:3px; display:flex; align-items:center; gap:7px; }
+  .prob .src { font-size:10px; font-weight:600; color:#fff; border-radius:5px; padding:1px 7px; }
+  .prob .d { font-size:12.5px; color:#57575c; line-height:1.5; }
+  .btns { display:flex; gap:8px; margin-top:10px; }
+  .btn { font-size:11.5px; padding:5px 12px; border-radius:8px; border:1px solid var(--line);
+         background:#fff; cursor:pointer; }
+  .btn.p { background:var(--blue); border-color:var(--blue); color:#fff; font-weight:600; }
+
+  /* ---------- ACTIVIDAD: el expediente del embarque ---------- */
+  .act { padding:0 16px 16px; }
+  .filters { display:flex; gap:6px; position:sticky; top:0; background:#fff; padding:11px 0 12px; z-index:2; }
+  .filters span { font-size:11px; padding:3px 11px; border-radius:20px; border:1px solid var(--line);
+                  color:var(--mut); cursor:pointer; }
+  .filters span.on { background:var(--ink); color:#fff; border-color:var(--ink); font-weight:600; }
+  .tline { position:relative; padding-left:24px; }
+  .tline::before { content:''; position:absolute; left:6px; top:6px; bottom:18px; width:2px; background:#ececf1; }
+  .daysep { font-size:10px; text-transform:uppercase; letter-spacing:.08em; color:#b3b3ba;
+            margin:0 0 10px 0; }
+  .daysep.mt { margin-top:16px; }
+  .row { position:relative; display:grid; grid-template-columns:46px 1fr; gap:12px; margin-bottom:13px; }
+  .row::before { content:''; position:absolute; left:-24px; top:4px; width:13px; height:13px;
+                 border-radius:50%; background:#fff; border:2px solid #d4d4dc; }
+  .row.ag::before { border-color:#3b82f6; }
+  .row.hu::before { border-color:#0f766e; }
+  .row.ex::before { border-color:#b45309; }
+  .row.fu::before { border-style:dashed; }
+  .row .h { font-family:var(--mono); font-size:11px; color:#b3b3ba; padding-top:1px; }
+  .row .c { font-size:12.5px; line-height:1.5; color:#3a3a3c; }
+  .row .c b { color:var(--ink); }
+  .actor { display:inline-block; font-size:10px; font-weight:700; border-radius:5px; padding:1px 7px;
+           margin-right:7px; }
+  .a-ag { background:#e8f1ff; color:#1d5fd0; }
+  .a-hu { background:#e7f6f3; color:#0f766e; }
+  .a-ex { background:#fdf2e4; color:#b45309; }
+  .docs { margin-top:6px; display:flex; gap:5px; flex-wrap:wrap; }
+  .docs span { font-size:10.5px; border:1px solid var(--line); border-radius:5px; padding:2px 7px;
+               color:var(--blue); background:#fff; }
+  .row.fu .c, .row.fu .h { color:#b6b6bd; }
+  .pend { background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:7px 10px; }
+
+  .brain { right:18px; top:18px; bottom:18px; width:334px; display:flex; flex-direction:column; }
+  .bhead { padding:13px 16px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:8px; }
+  .bhead .t { font-size:13px; font-weight:600; }
+  .bfeed { flex:1; padding:16px; overflow-y:auto; }
+  .bub { border-radius:11px; padding:10px 13px; margin-bottom:12px; font-size:13px; line-height:1.55;
+         border:1px solid var(--line); background:#fafafc; }
+  .bub.me { background:#e8f1ff; border-color:#cfe1ff; margin-left:40px; }
+  .bub.tip { background:#fffbeb; border-color:#fde68a; }
+  .cite { margin-top:8px; display:flex; flex-wrap:wrap; gap:5px; }
+  .cite span { font-size:10.5px; background:#fff; border:1px solid var(--line); border-radius:5px;
+               padding:2px 7px; color:var(--blue); }
+  .thinking { font-size:11.5px; color:var(--mut); margin-bottom:12px; }
+  .binput { border-top:1px solid var(--line); padding:12px 16px; }
+  .binput div { background:var(--soft); border:1px solid var(--line); border-radius:10px;
+                padding:9px 13px; font-size:12.5px; color:var(--mut); }
+
+  .hint { position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:60;
+          background:rgba(28,28,30,.92); color:#fff; font-size:11.5px; padding:6px 14px;
+          border-radius:20px; box-shadow:0 6px 20px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="mark">◆&nbsp;&nbsp;PLATAFORMA</span>
+  <div class="kbar">Buscar embarque, documento o preguntar a la memoria…<span class="k">⌘K</span></div>
+  <div class="tenant"><span class="sq">EA</span> Exportaciones Andinas S.A.S ▾</div>
+</div>
+
+<div class="body">
+  <div class="rail">
+    <div class="ri on"><i>◈</i>Sala</div>
+    <div class="ri"><i>▤</i>Embarques</div>
+    <div class="ri"><i>◫</i>Documentos</div>
+    <div class="ri"><i>✦</i>Memoria</div>
+    <div class="ri"><i>◷</i>Análisis</div>
+  </div>
+
+  <div class="ops">
+    <div class="cap">Operaciones activas</div>
+    <div class="op sel"><span class="pip" style="background:#ef4444"></span>
+      <div><div class="n">EXP-2291</div><div class="s">Café · Hamburgo</div></div><span class="bad">2</span></div>
+    <div class="op"><span class="pip" style="background:#eab308"></span>
+      <div><div class="n">EXP-2288</div><div class="s">Flores · Ámsterdam</div></div></div>
+    <div class="op"><span class="pip" style="background:#22c55e"></span>
+      <div><div class="n">EXP-2284</div><div class="s">Banano · Amberes</div></div></div>
+    <div class="op"><span class="pip" style="background:#22c55e"></span>
+      <div><div class="n">EXP-2279</div><div class="s">Café · Nueva York</div></div></div>
+    <div class="op"><span class="pip" style="background:#eab308"></span>
+      <div><div class="n">EXP-2293</div><div class="s">Flores · Miami</div></div></div>
+    <div class="op"><span class="pip" style="background:#22c55e"></span>
+      <div><div class="n">EXP-2271</div><div class="s">Café · Yokohama</div></div></div>
+  </div>
+
+  <div class="canvas">
+    <div class="canvas-head"><span class="t">Sala de operaciones</span>
+      <span class="sub">6 embarques en curso · 4 agentes activos</span></div>
+    <div class="zoom"><span>−</span><span>+</span><span>⤢</span></div>
+
+    <div class="stage">
+      <div class="floor"></div>
+      <div class="st" style="left:14%;top:57%"><div class="plate"></div><div class="stl">Recepción</div></div>
+      <div class="st" style="left:31%;top:47%"><div class="plate"><span class="agent busy" style="background:#3b82f6;color:#3b82f6">D</span></div><div class="stl">Validación documental</div></div>
+      <div class="st" style="left:50%;top:39%"><div class="plate hot"><span class="agent busy" style="background:#a855f7;color:#a855f7">N</span></div><div class="stl">Normativa destino</div></div>
+      <div class="st" style="left:69%;top:47%"><div class="plate"><span class="agent" style="background:#f97316">A</span></div><div class="stl">Aduana · DIAN</div></div>
+      <div class="st" style="left:86%;top:57%"><div class="plate"><span class="agent busy" style="background:#22c55e;color:#22c55e">L</span></div><div class="stl">Embarque y tránsito</div></div>
+      <div class="cargo" style="left:44%;top:67%"><span class="d" style="background:#ef4444"></span>EXP-2291</div>
+      <div class="cargo" style="left:64%;top:72%"><span class="d" style="background:#eab308"></span>EXP-2288</div>
+      <div class="cargo" style="left:82%;top:77%"><span class="d" style="background:#22c55e"></span>EXP-2284</div>
+      <div class="cargo" style="left:20%;top:72%"><span class="d" style="background:#eab308"></span>EXP-2293</div>
+      <div class="bubble" style="left:47%;top:10%">⚠ EXP-2291 bloqueado aquí</div>
+    </div>
+
+    <div class="float console">
+      <div class="tabs">
+        <div class="tab" onclick="pick(this,'t-term')">Terminal</div>
+        <div class="tab on" onclick="pick(this,'t-act')">Actividad</div>
+        <div class="tab" onclick="pick(this,'t-prob')">Problemas <span class="cnt">2</span></div>
+        <div class="right">
+          <span class="raw" id="rawbtn" onclick="toggleRaw()" title="Ver traza técnica">&lt;/&gt;</span>
+          <span>⌄</span><span>⤢</span><span>✕</span>
+        </div>
+      </div>
+
+      <!-- terminal legible -->
+      <div class="pane" id="t-term">
+        <div class="term" id="term-friendly">
+          <div class="tl"><span class="grp">Hoy · 10:42 · EXP-2291</span></div>
+          <div class="tl"><span class="ts">10:42:09</span><span class="ag" style="color:#3b82f6">Documentos</span>
+            <span class="msg">Leyó la <b>factura comercial</b> <span class="q">· 14 datos extraídos</span></span>
+            <span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">10:42:10</span><span class="ag" style="color:#3b82f6">Documentos</span>
+            <span class="msg">Leyó el <b>packing list</b> <span class="q">· 9 datos extraídos</span></span>
+            <span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">10:42:11</span><span class="ag" style="color:#3b82f6">Documentos</span>
+            <span class="msg">Verificó NIT, partida arancelaria e Incoterm</span>
+            <span class="res ok">todo bien</span></div>
+          <div class="tl"><span class="ts">10:42:12</span><span class="ag" style="color:#3b82f6">Documentos</span>
+            <span class="msg">Comparó la factura contra el packing list <span class="q">· sobran <b>450 kg</b></span></span>
+            <span class="res warn">revisar</span></div>
+          <div class="tl"><span class="ts">10:42:12</span><span class="ag" style="color:#a855f7">Normativa</span>
+            <span class="msg">Consultó los <b>7 requisitos de Alemania</b> para café</span>
+            <span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">10:42:13</span><span class="ag" style="color:#a855f7">Normativa</span>
+            <span class="msg">Buscó casos parecidos en la memoria <span class="q">· encontró 3</span></span>
+            <span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">10:42:13</span><span class="ag" style="color:#a855f7">Normativa</span>
+            <span class="msg">Falta la <b>geolocalización de la finca</b> <span class="q">· norma EUDR</span></span>
+            <span class="res err">bloquea</span></div>
+          <div class="tl"><span class="ts">10:42:14</span><span class="ag" style="color:#f97316">Aduana</span>
+            <span class="msg">No puede seguir hasta que Normativa resuelva</span>
+            <span class="res wait">en espera</span></div>
+          <div class="tl"><span class="ts">10:42:14</span><span class="ag" style="color:#22c55e">Logística</span>
+            <span class="msg">Movió el zarpe del <b>4 al 9 de mayo</b> <span class="q">· mismo costo</span></span>
+            <span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">10:42:15</span><span class="ag" style="color:#22c55e">Logística</span>
+            <span class="msg">Necesita tu visto bueno para confirmar el cambio</span>
+            <span class="res act">tu turno</span></div>
+        </div>
+
+        <!-- misma info, traza cruda -->
+        <div class="raw" id="term-raw" style="display:none">
+<span class="ts">10:42:09</span> <span style="color:#3b82f6">doc-agent</span>   ocr.extract(factura_EA2291.pdf) → 14 campos · 1.2s · conf 0.94<br>
+<span class="ts">10:42:10</span> <span style="color:#3b82f6">doc-agent</span>   ocr.extract(packing_list_EA2291.pdf) → 9 campos · 0.8s<br>
+<span class="ts">10:42:11</span> <span style="color:#3b82f6">doc-agent</span>   validate(nit, hs_code, incoterm) <span class="ok">→ OK</span><br>
+<span class="ts">10:42:12</span> <span style="color:#3b82f6">doc-agent</span>   crosscheck(invoice ↔ packing_list) <span class="warn">→ MISMATCH gross_weight Δ450kg</span><br>
+<span class="ts">10:42:12</span> <span style="color:#a855f7">compl-agent</span> rules.lookup(dest=DE, hs=0901.11) → 7 reglas · 2.1s<br>
+<span class="ts">10:42:13</span> <span style="color:#a855f7">compl-agent</span> memoria.retrieve(tenant=andinas, q="EUDR") → 3 incidencias<br>
+<span class="ts">10:42:13</span> <span style="color:#a855f7">compl-agent</span> check(EUDR/2023-1115 art.9) <span class="err">→ FALTA geo_polygon finca</span><br>
+<span class="ts">10:42:14</span> <span style="color:#f97316">cust-agent</span>  wait(blocked_by=compl-agent) → idle<br>
+<span class="ts">10:42:14</span> <span style="color:#22c55e">plan-agent</span>  replan(EXP-2291) → booking MSC 04-may → 09-may · Δcosto 0<br>
+<span class="ts">10:42:15</span> <span style="color:#22c55e">plan-agent</span>  propose(action_id=A-7741) → awaiting_approval
+        </div>
+      </div>
+
+      <div class="pane on" id="t-act">
+        <div class="act">
+          <div class="filters"><span class="on">Todo</span><span>Personas</span><span>Agentes</span>
+            <span>Externos</span><span>Documentos</span></div>
+
+          <div class="tline">
+            <div class="daysep">Lunes 28 de abril</div>
+            <div class="row hu"><span class="h">09:12</span>
+              <span class="c"><span class="actor a-hu">Carolina Ruiz</span>Creó la operación <b>EXP-2291</b> ·
+                café verde 18.400 kg · FOB Cartagena → Hamburgo</span></div>
+            <div class="row ex"><span class="h">09:40</span>
+              <span class="c"><span class="actor a-ex">Hamburg Coffee GmbH</span>Envió la orden de compra
+                <div class="docs"><span>◫ OC-8842.pdf</span></div></span></div>
+            <div class="row ag"><span class="h">11:05</span>
+              <span class="c"><span class="actor a-ag">Documentos</span>Abrió la lista de documentos exigidos
+                para este destino <b>· 7 documentos</b></span></div>
+
+            <div class="daysep mt">Martes 29 de abril</div>
+            <div class="row hu"><span class="h">14:30</span>
+              <span class="c"><span class="actor a-hu">Bodega Buenaventura</span>Subió el packing list
+                <div class="docs"><span>◫ packing_list_EA2291.pdf</span></div></span></div>
+            <div class="row hu"><span class="h">16:22</span>
+              <span class="c"><span class="actor a-hu">Carolina Ruiz</span>Subió la factura comercial
+                <div class="docs"><span>◫ factura_EA2291.pdf</span></div></span></div>
+            <div class="row ex"><span class="h">17:00</span>
+              <span class="c"><span class="actor a-ex">ICA</span>Emitió el certificado fitosanitario
+                <div class="docs"><span>◫ CERT-ICA-2291.pdf</span></div></span></div>
+
+            <div class="daysep mt">Hoy, miércoles 30 de abril</div>
+            <div class="row ag"><span class="h">10:42</span>
+              <span class="c"><span class="actor a-ag">Documentos</span>Validó los documentos ·
+                encontró <b>1 inconsistencia de peso</b></span></div>
+            <div class="row ag"><span class="h">10:42</span>
+              <span class="c"><span class="actor a-ag">Normativa</span>Revisó los requisitos de Alemania ·
+                detectó <b>incumplimiento de la norma EUDR</b></span></div>
+            <div class="row ag"><span class="h">10:42</span>
+              <span class="c"><span class="actor a-ag">Logística</span>Propuso mover el zarpe
+                <b>del 4 al 9 de mayo</b> · sin cambio de tarifa</span></div>
+            <div class="row hu"><span class="h">ahora</span>
+              <span class="c"><span class="pend"><span class="actor a-hu">Carolina Ruiz</span>
+                Pendiente: aprobar el cambio de booking</span></span></div>
+
+            <div class="daysep mt">Lo que viene</div>
+            <div class="row fu"><span class="h">1 may</span>
+              <span class="c">Presentar la declaración de exportación ante la DIAN</span></div>
+            <div class="row fu"><span class="h">9 may</span>
+              <span class="c">Zarpe · MSC Ambition · Cartagena</span></div>
+            <div class="row fu"><span class="h">27 may</span>
+              <span class="c">Llegada estimada a Hamburgo</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane" id="t-prob">
+        <div class="probs">
+          <div class="prob">
+            <div class="h"><span class="src" style="background:#a855f7">Normativa</span>
+              🔴 Falta la geolocalización de la finca (EUDR)</div>
+            <div class="d">Desde 2025 la Unión Europea exige el polígono georreferenciado del predio de origen.
+              Sin esto la carga <b>no entra</b> a puerto europeo. Tus últimos 3 embarques a la UE tuvieron lo mismo.</div>
+            <div class="btns"><span class="btn p">Solicitar a la finca</span><span class="btn">Ver los 3 casos</span><span class="btn">Posponer</span></div>
+          </div>
+          <div class="prob warn">
+            <div class="h"><span class="src" style="background:#3b82f6">Documentos</span>
+              ⚠ El peso declarado no coincide</div>
+            <div class="d">Factura: <b>18.400 kg</b> · Packing list: <b>17.950 kg</b>. Esa diferencia de 450 kg
+              puede frenar la declaración de exportación en la DIAN.</div>
+            <div class="btns"><span class="btn p">Corregir factura</span><span class="btn">Pedir a bodega</span><span class="btn">Ignorar</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="float brain">
+      <div class="bhead"><span class="t">✦ Memoria de Andinas</span></div>
+      <div class="bfeed">
+        <div class="bub me">¿Por qué nos pasa siempre lo mismo con Europa?</div>
+        <div class="thinking">◍ revisando 214 embarques…</div>
+        <div class="bub">Es el <b>cuarto embarque</b> a la UE que se frena por EUDR. En los cuatro, el polígono
+          de la finca se pidió con menos de 5 días de anticipación al zarpe.
+          <div class="cite"><span>EXP-2244</span><span>EXP-2261</span><span>EXP-2277</span><span>Incidencia #221</span></div></div>
+        <div class="bub tip">💡 <b>Mejora de proceso</b><br>Pedir el polígono en T-15 en vez de T-4 eliminaría el
+          100% de estos bloqueos. Ahorro estimado: <b>2,8 días</b> por embarque a la UE, unos
+          <b>USD 11.400</b> al año.
+          <div class="btns"><span class="btn p">Crear regla automática</span></div></div>
+      </div>
+      <div class="binput"><div>Pregúntale a la memoria de tu empresa…</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="hint">Abre en <b>Actividad</b> para que la veas · en el producto real abriría en Terminal</div>
+
+<script>
+  function pick(el, id) {
+    el.parentNode.querySelectorAll('.tab').forEach(t => t.classList.remove('on'));
+    el.classList.add('on');
+    document.querySelectorAll('.pane').forEach(p => p.classList.toggle('on', p.id === id));
+  }
+  function toggleRaw() {
+    const b = document.getElementById('rawbtn');
+    const raw = b.classList.toggle('on');
+    document.getElementById('term-friendly').style.display = raw ? 'none' : 'block';
+    document.getElementById('term-raw').style.display = raw ? 'block' : 'none';
+  }
+</script>
+</body>
+</html>
