@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tradeway · pívot a importaciones — Operación y Estrategia</title>
+<style>
+  :root{
+    --line:#e6e6eb; --ink:#1c1c1e; --ink2:#3a3a3c; --mut:#8a8a8f; --mut2:#b3b3ba;
+    --blue:#2f7cf6; --soft:#f4f4f6;
+    --mercado:#c8891f; --abasto:#2f7cf6; --tesoreria:#0f9488; --analista:#8b5cf6; --coord:#3f3f46;
+    --card:0 8px 28px rgba(20,20,40,.14), 0 1px 3px rgba(20,20,40,.08);
+    --mono:ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--soft);
+       display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+
+  /* ══════════ shell ══════════ */
+  .top{height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
+       gap:14px;padding:0 18px;flex:none;z-index:20}
+  .mark{font-weight:700;font-size:13px;letter-spacing:.08em}
+  .kbar{flex:1;max-width:460px;background:var(--soft);border:1px solid var(--line);border-radius:9px;
+        padding:7px 13px;font-size:13px;color:var(--mut);display:flex}
+  .kbar .k{margin-left:auto;font-size:11px}
+  .tenant{margin-left:auto;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .sq{width:24px;height:24px;border-radius:7px;background:#0f766e;color:#fff;font-size:11px;font-weight:700;
+      display:flex;align-items:center;justify-content:center}
+
+  .body{flex:1;display:flex;min-height:0}
+  .rail{width:66px;background:#fff;border-right:1px solid var(--line);padding:12px 0;display:flex;
+        flex-direction:column;align-items:center;gap:4px;flex:none;z-index:15}
+  .ri{width:52px;height:50px;border-radius:10px;display:flex;flex-direction:column;align-items:center;
+      justify-content:center;gap:3px;font-size:9px;color:var(--mut);cursor:pointer}
+  .ri i{font-style:normal;font-size:17px}
+  .ri.on{background:#e8f1ff;color:var(--blue);font-weight:600}
+
+  .view{flex:1;display:none;min-width:0}
+  .view.on{display:flex}
+
+  /* ══════════ OPERACIÓN ══════════ */
+  .ops{width:238px;background:#fff;border-right:1px solid var(--line);padding:16px 12px;flex:none;
+       overflow-y:auto}
+  .cap{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 6px 10px}
+  .cap.mt{margin-top:18px}
+  .op{display:flex;gap:9px;padding:9px 10px;border-radius:9px;margin-bottom:3px;align-items:flex-start;cursor:pointer}
+  .op.sel{background:#e8f1ff}
+  .pip{width:7px;height:7px;border-radius:50%;flex:none;margin-top:5px}
+  .op .n{font-size:12.5px;font-weight:600;line-height:1.35}
+  .op .s{font-size:11px;color:var(--mut);line-height:1.4}
+  .op.sel .n{color:var(--blue)}
+  .burn{font-size:10.5px;font-weight:700;color:#b91c1c;font-family:var(--mono);margin-top:3px}
+  .burn.cool{color:var(--mut2)}
+  .op.ghost{opacity:.72}
+  .op.ghost .n{font-style:italic}
+
+  .canvas{flex:1;position:relative;min-width:0;
+          background:radial-gradient(120% 100% at 50% -20%,#fcfcff 0%,#eeeef3 55%,#e6e6ec 100%)}
+  .chead{position:absolute;top:16px;left:22px;z-index:4}
+  .chead .t{font-size:13px;font-weight:600}
+  .chead .sub{font-size:12px;color:var(--mut);margin-top:2px}
+
+  .stage{position:absolute;left:0;top:34px;right:340px;bottom:246px}
+  .floor{position:absolute;left:50%;top:50%;width:min(92%,760px);aspect-ratio:2.25/1;
+         transform:translate(-50%,-50%);background:#eae7e1;
+         clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+         background-image:linear-gradient(115deg,rgba(0,0,0,.04) 1px,transparent 1px),
+                          linear-gradient(65deg,rgba(0,0,0,.04) 1px,transparent 1px);
+         background-size:36px 36px;filter:drop-shadow(0 26px 34px rgba(30,30,60,.13))}
+  .st{position:absolute;transform:translate(-50%,-50%);text-align:center;width:108px;z-index:3}
+  .plate{width:60px;height:34px;margin:0 auto;border-radius:9px;background:#fff;border:1px solid #dcdce2;
+         box-shadow:0 6px 14px rgba(0,0,0,.13);transform:skewY(-12deg);position:relative}
+  .plate.hot{border-color:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.18),0 6px 14px rgba(0,0,0,.13)}
+  .plate.ghost{background:linear-gradient(160deg,rgba(224,242,254,.9),rgba(232,229,254,.8));
+               border:1px dashed #a5b4fc;box-shadow:none}
+  .stl{font-size:10.5px;color:#57575c;margin-top:11px;line-height:1.3}
+  .cargo{position:absolute;background:#fff;border:1px solid #dcdce2;border-radius:7px;padding:3px 8px;
+         font-size:10px;font-weight:600;box-shadow:0 4px 10px rgba(0,0,0,.13);white-space:nowrap;z-index:5}
+  .cargo .cost{color:#b91c1c;font-family:var(--mono);font-weight:700;margin-left:5px}
+  .coordman{position:absolute;z-index:6;text-align:center}
+  .coordman .av{width:30px;height:30px;border-radius:50%;background:var(--coord);color:#fff;
+                font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;
+                border:2.5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.3);margin:0 auto;position:relative}
+  .coordman .av::after{content:'';position:absolute;inset:-7px;border-radius:50%;
+                       border:2px solid var(--coord);opacity:.22}
+  .coordman .nm{font-size:10px;font-weight:700;margin-top:5px;color:var(--ink2)}
+  .bubble{position:absolute;background:#fff5f5;border:1px solid #fecaca;border-radius:10px;padding:7px 11px;
+          font-size:11px;color:#b91c1c;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.12);
+          white-space:nowrap;z-index:7}
+
+  .float{position:absolute;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:14px;
+         box-shadow:var(--card);overflow:hidden;z-index:8}
+  .console{left:18px;right:358px;bottom:18px;height:222px;display:flex;flex-direction:column}
+  .tabs{display:flex;align-items:center;gap:2px;padding:0 8px;border-bottom:1px solid var(--line);
+        background:#fbfbfd;flex:none}
+  .tab{padding:9px 13px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);
+       cursor:pointer;border-bottom:2px solid transparent;font-weight:600}
+  .tab.on{color:var(--ink);border-bottom-color:var(--blue)}
+  .tab .cnt{background:#fee2e2;color:#b91c1c;border-radius:20px;padding:0 6px;margin-left:5px;font-size:10px}
+  .pane{flex:1;overflow-y:auto;display:none}
+  .pane.on{display:block}
+
+  .term{font-family:var(--mono);font-size:11.5px;padding:8px 4px 11px}
+  .tl{display:grid;grid-template-columns:62px 92px 1fr auto;gap:11px;align-items:baseline;padding:3.5px 14px}
+  .tl:hover{background:#fafafc}
+  .tl .ts{color:var(--mut2);font-size:10.5px}
+  .tl .ag{font-weight:700;font-size:11px;color:var(--coord)}
+  .tl .msg{color:var(--ink2);line-height:1.5}
+  .tl .msg b{color:var(--ink);font-weight:700}
+  .res{font-size:10px;font-weight:700;border-radius:20px;padding:1px 8px;white-space:nowrap;
+       font-family:system-ui,sans-serif}
+  .res.ok{background:#e9f7ef;color:#15803d}
+  .res.warn{background:#fef6e7;color:#b45309}
+  .res.err{background:#fdecec;color:#b91c1c}
+  .res.wait{background:#f0f0f3;color:#71717a}
+
+  .probs{padding:12px 14px}
+  .prob{border:1px solid #fecaca;background:#fff8f8;border-radius:10px;padding:11px 13px;margin-bottom:9px}
+  .prob.warn{border-color:#fde68a;background:#fffcf2}
+  .prob .h{font-weight:600;font-size:12.5px;margin-bottom:4px}
+  .prob .d{font-size:12px;color:#57575c;line-height:1.55}
+  .prob .d b{color:var(--ink)}
+  .btns{display:flex;gap:8px;margin-top:9px}
+  .btn{font-size:11.5px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:#fff;
+       cursor:pointer;color:var(--ink2)}
+  .btn.p{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+
+  /* chat con el Coordinador */
+  .chat{right:18px;top:52px;bottom:18px;width:326px;display:flex;flex-direction:column;
+        background:linear-gradient(165deg,rgba(244,244,246,.98),rgba(238,240,248,.98))}
+  .chat .ch{padding:13px 15px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px;
+            background:#fff}
+  .chat .ch .av{width:27px;height:27px;border-radius:50%;background:var(--coord);color:#fff;font-size:10px;
+                font-weight:700;display:flex;align-items:center;justify-content:center}
+  .chat .ch .t{font-size:12.5px;font-weight:700}
+  .chat .ch .s{font-size:10.5px;color:var(--mut)}
+  .msgs{flex:1;overflow-y:auto;padding:14px 15px;display:flex;flex-direction:column;gap:12px}
+  .m{font-size:12.5px;line-height:1.6}
+  .m.me{align-self:flex-end;background:var(--blue);color:#fff;border-radius:13px 13px 3px 13px;
+        padding:8px 12px;max-width:84%}
+  .m.ai{background:#fff;border:1px solid var(--line);border-radius:13px 13px 13px 3px;padding:10px 13px;
+        color:var(--ink2);box-shadow:0 2px 8px rgba(20,20,40,.05)}
+  .m.ai b{color:var(--ink)}
+  .m.ai .cite{display:inline-block;font-size:10.5px;color:var(--blue);border:1px solid #cfe0ff;
+              background:#f2f7ff;border-radius:5px;padding:0 6px;margin-top:7px}
+  .ask{padding:11px 14px;border-top:1px solid var(--line);background:#fff}
+  .ask .f{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
+          font-size:12.5px;color:var(--mut)}
+
+  /* ══════════ ESTRATEGIA ══════════ */
+  .estr{flex:1;position:relative;overflow-y:auto;
+        background:radial-gradient(110% 90% at 50% -10%,#f7f8fd 0%,#eceef6 55%,#e4e6f0 100%)}
+  .ehead{padding:26px 34px 6px}
+  .ehead h1{font-size:21px;font-weight:700;letter-spacing:-.01em}
+  .ehead p{font-size:13px;color:var(--mut);margin-top:5px;max-width:640px;line-height:1.6}
+
+  .mesa-wrap{position:relative;height:560px;margin:6px 20px 30px}
+  .mesa{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:330px;height:186px;
+        border-radius:50%;background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(240,242,250,.86));
+        border:1px solid rgba(255,255,255,.9);
+        box-shadow:0 30px 60px -20px rgba(24,28,55,.28),inset 0 1px 0 rgba(255,255,255,.9);
+        display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:3}
+  .mesa .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut2)}
+  .mesa .big{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:5px}
+  .mesa .sub{font-size:11.5px;color:var(--mut);margin-top:3px}
+
+  .seat{position:absolute;width:290px;z-index:5}
+  .seat .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px 15px;
+              box-shadow:var(--card);cursor:pointer;transition:transform .15s,box-shadow .15s}
+  .seat .card:hover{transform:translateY(-2px);box-shadow:0 14px 36px rgba(20,20,40,.18)}
+  .seat .who{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .seat .av{width:30px;height:30px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;
+            display:flex;align-items:center;justify-content:center;flex:none;
+            border:2.5px solid #fff;box-shadow:0 3px 9px rgba(0,0,0,.22)}
+  .seat .nm{font-size:13px;font-weight:700;line-height:1.2}
+  .seat .rol{font-size:10.5px;color:var(--mut)}
+  .seat .brief{font-size:12px;color:var(--ink2);line-height:1.55}
+  .seat .brief b{color:var(--ink)}
+  .seat .foot{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:9px;
+              border-top:1px dashed #ececf1}
+  .seat .n{font-family:var(--mono);font-size:12.5px;font-weight:700}
+  .seat .go{margin-left:auto;font-size:11px;font-weight:600;color:var(--blue)}
+  .seat .spoke{position:absolute;background:#d6d8e4;z-index:1}
+
+  /* ══════════ PÁGINA DE AGENTE ══════════ */
+  .apage{flex:1;overflow-y:auto;background:var(--soft)}
+  .abar{background:#fff;border-bottom:1px solid var(--line);padding:16px 34px;display:flex;
+        align-items:center;gap:13px;position:sticky;top:0;z-index:10}
+  .abar .back{font-size:12px;color:var(--mut);cursor:pointer;border:1px solid var(--line);
+              border-radius:8px;padding:5px 11px;background:#fff}
+  .abar .av{width:34px;height:34px;border-radius:50%;color:#fff;font-size:12px;font-weight:700;
+            display:flex;align-items:center;justify-content:center}
+  .abar h2{font-size:16px;font-weight:700}
+  .abar .s{font-size:11.5px;color:var(--mut)}
+  .awrap{padding:26px 34px 60px;max-width:1180px}
+  .lede{font-size:15px;line-height:1.7;color:var(--ink2);max-width:760px;margin-bottom:24px}
+  .lede b{color:var(--ink)}
+  .grid{display:grid;gap:16px;margin-bottom:22px}
+  .g3{grid-template-columns:repeat(3,1fr)}
+  .g2{grid-template-columns:1.35fr 1fr}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:17px 19px;
+         box-shadow:0 1px 3px rgba(20,20,40,.05)}
+  .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin-bottom:13px}
+  .kpi{font-size:27px;font-weight:700;letter-spacing:-.02em}
+  .kpi.bad{color:#b91c1c} .kpi.good{color:#15803d}
+  .kd{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.5}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);
+     font-weight:600;padding:0 10px 9px 0;border-bottom:1px solid var(--line)}
+  td{padding:10px 10px 10px 0;border-bottom:1px solid #f2f2f5;color:var(--ink2);vertical-align:top}
+  td b{color:var(--ink)}
+  .num{font-family:var(--mono);font-size:12px;text-align:right}
+  .up{color:#b91c1c;font-weight:700} .down{color:#15803d;font-weight:700}
+  .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:20px;padding:1px 8px}
+  .chip.r{background:#fee2e2;color:#b91c1c} .chip.a{background:#fef3c7;color:#b45309}
+  .chip.g{background:#dcfce7;color:#15803d} .chip.n{background:#f1f1f4;color:#71717a}
+  .bar{height:7px;border-radius:20px;background:#f0f0f4;overflow:hidden;margin-top:5px}
+  .bar i{display:block;height:100%;border-radius:20px}
+  .ev{background:#f8f9fc;border:1px solid #e9eaf0;border-radius:11px;padding:12px 14px;font-size:11.5px;
+      color:#57575c;line-height:1.6;margin-top:14px}
+  .ev b{color:var(--ink2)}
+  .note{font-size:11.5px;color:var(--mut);line-height:1.6;margin-top:12px}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="mark">TRADEWAY</span>
+  <div class="kbar">Buscar importación, referencia o proveedor… <span class="k">⌘K</span></div>
+  <div class="tenant"><span class="sq">RA</span> Repuestos Andinos S.A.S.</div>
+</div>
+
+<div class="body">
+  <div class="rail">
+    <div class="ri on" id="r-op" onclick="go('op')"><i>◱</i>Operación</div>
+    <div class="ri" id="r-es" onclick="go('es')"><i>◎</i>Estrategia</div>
+  </div>
+
+  <!-- ═══════════════ VISTA 1 · OPERACIÓN ═══════════════ -->
+  <div class="view on" id="v-op">
+    <div class="ops">
+      <div class="cap">En curso · 5</div>
+
+      <div class="op sel"><span class="pip" style="background:#ef4444"></span><div>
+        <div class="n">IMP-0431</div>
+        <div class="s">Kits de embrague · Ningbo</div>
+        <div class="burn">USD 1.840 · +210/día</div></div></div>
+
+      <div class="op"><span class="pip" style="background:#f59e0b"></span><div>
+        <div class="n">IMP-0428</div>
+        <div class="s">Pastillas de freno · Shenzhen</div>
+        <div class="burn">USD 620 · +155/día</div></div></div>
+
+      <div class="op"><span class="pip" style="background:#22c55e"></span><div>
+        <div class="n">IMP-0425</div>
+        <div class="s">Amortiguadores · Manzanillo</div>
+        <div class="burn cool">en tránsito · sin costo</div></div></div>
+
+      <div class="op"><span class="pip" style="background:#22c55e"></span><div>
+        <div class="n">IMP-0419</div>
+        <div class="s">Filtros y bujías · Ningbo</div>
+        <div class="burn cool">retiro programado jue</div></div></div>
+
+      <div class="op"><span class="pip" style="background:#22c55e"></span><div>
+        <div class="n">IMP-0433</div>
+        <div class="s">Sensores · Busan</div>
+        <div class="burn cool">en producción</div></div></div>
+
+      <div class="cap mt">Antesala · 2</div>
+      <div class="op ghost"><span class="pip" style="background:#a5b4fc"></span><div>
+        <div class="n">Rodamientos · 4.200 u</div>
+        <div class="s">aprobado en Estrategia · sin orden en firme</div></div></div>
+      <div class="op ghost"><span class="pip" style="background:#a5b4fc"></span><div>
+        <div class="n">Mangueras · 1.800 u</div>
+        <div class="s">aprobado en Estrategia · sin orden en firme</div></div></div>
+    </div>
+
+    <div class="canvas">
+      <div class="chead">
+        <div class="t">IMP-0431 · Kits de embrague · 4.800 unidades</div>
+        <div class="sub">Ningbo → Cartagena · MSC ALTAIR · retenida en Nacionalización desde hace 6 días</div>
+      </div>
+
+      <div class="stage">
+        <div class="floor"></div>
+
+        <div class="st" style="left:9%;top:50%">
+          <div class="plate ghost"></div><div class="stl">Antesala</div></div>
+        <div class="st" style="left:25%;top:31%">
+          <div class="plate"></div><div class="stl">Origen</div></div>
+        <div class="st" style="left:42%;top:22%">
+          <div class="plate"></div><div class="stl">Tránsito</div></div>
+        <div class="st" style="left:60%;top:33%">
+          <div class="plate"></div><div class="stl">Puerto y depósito</div></div>
+        <div class="st" style="left:74%;top:52%">
+          <div class="plate hot"></div><div class="stl">Nacionalización</div></div>
+        <div class="st" style="left:88%;top:72%">
+          <div class="plate"></div><div class="stl">Retiro y bodega</div></div>
+
+        <div class="cargo" style="left:69%;top:40%">IMP-0431 <span class="cost">USD 1.840</span></div>
+        <div class="cargo" style="left:53%;top:26%">IMP-0428 <span class="cost">USD 620</span></div>
+        <div class="cargo" style="left:36%;top:18%">IMP-0425</div>
+
+        <div class="bubble" style="left:60%;top:63%">Aforo físico · 2 documentos en discusión</div>
+
+        <div class="coordman" style="left:47%;top:56%">
+          <div class="av">CO</div><div class="nm">Coordinador</div>
+        </div>
+      </div>
+
+      <div class="float console">
+        <div class="tabs">
+          <div class="tab on" onclick="ctab(this,'p-log')">Registro</div>
+          <div class="tab" onclick="ctab(this,'p-adv')">Advertencias <span class="cnt">2</span></div>
+        </div>
+
+        <div class="pane on term" id="p-log">
+          <div class="tl"><span class="ts">09:12</span><span class="ag">Coordinador</span>
+            <span class="msg">Recibió el <b>BL</b> de MSC y lo enlazó a IMP-0431</span><span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">09:12</span><span class="ag">Coordinador</span>
+            <span class="msg">Contrastó factura, packing list y BL — <b>3 documentos, 41 campos</b></span><span class="res ok">todo bien</span></div>
+          <div class="tl"><span class="ts">09:13</span><span class="ag">Coordinador</span>
+            <span class="msg">Clasificó como <b>8708.30.90</b> · arancel 10% · IVA 19%</span><span class="res warn">revisar</span></div>
+          <div class="tl"><span class="ts">09:13</span><span class="ag">Coordinador</span>
+            <span class="msg">Liquidó la declaración: <b>USD 9.418</b> entre arancel e IVA</span><span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">09:14</span><span class="ag">Coordinador</span>
+            <span class="msg">La DIAN asignó <b>aforo físico</b> · inspección el jueves</span><span class="res err">bloquea</span></div>
+          <div class="tl"><span class="ts">09:14</span><span class="ag">Coordinador</span>
+            <span class="msg">Los días libres del depósito se agotaron el <b>martes</b></span><span class="res err">bloquea</span></div>
+          <div class="tl"><span class="ts">09:15</span><span class="ag">Coordinador</span>
+            <span class="msg">Pidió cita de retiro anticipada a la agencia</span><span class="res wait">en espera</span></div>
+        </div>
+
+        <div class="pane probs" id="p-adv">
+          <div class="prob">
+            <div class="h">El contenedor lleva 6 días en depósito y el reloj no para</div>
+            <div class="d">Los días libres vencieron el martes. El almacenaje corre a <b>USD 210/día</b> y ya
+              acumula <b>USD 1.840</b>. Si la inspección se mantiene para el jueves, llegarás a <b>USD 2.260</b>.</div>
+            <div class="btns"><span class="btn p">Pedir cita anticipada</span><span class="btn">Ver desglose</span></div>
+          </div>
+          <div class="prob warn">
+            <div class="h">La partida declarada no es la que usa el mercado</div>
+            <div class="d">Declaraste <b>8708.30.90</b> (arancel 10%). El <b>78%</b> de las importaciones
+              colombianas de este ítem entran por <b>8708.30.10</b>, con arancel <b>5%</b>.
+              En este embarque la diferencia es de <b>USD 2.140</b>.</div>
+            <div class="btns"><span class="btn p">Revisar clasificación</span><span class="btn">Llevar a Estrategia</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="float chat">
+        <div class="ch"><span class="av">CO</span>
+          <div><div class="t">Coordinador</div><div class="s">sigue tus 5 importaciones en curso</div></div></div>
+        <div class="msgs">
+          <div class="m ai">Estoy con <b>IMP-0431</b>. Está retenida en Nacionalización: la DIAN le puso
+            aforo físico y los días libres del depósito ya se vencieron.</div>
+          <div class="m me">¿Por qué le cayó aforo físico?</div>
+          <div class="m ai">Por dos razones que se suman. La descripción de la factura dice
+            <b>“clutch kit”</b> y la del packing list <b>“kit de embrague completo”</b> — no coinciden.
+            Y esta partida viene con selectividad alta este trimestre.<br><br>
+            De tus últimas <b>14</b> importaciones con inconsistencia documental, <b>9</b> terminaron en
+            aforo físico. Sin inconsistencia, la tasa baja a <b>1 de 12</b>.
+            <span class="cite">ver los 14 casos →</span></div>
+          <div class="m me">¿Cuánto me cuesta esperar al jueves?</div>
+          <div class="m ai">Otros <b>USD 420</b> de almacenaje, más el demoraje del contenedor si pasa del
+            viernes. Ya le pedí cita anticipada a la agencia; te aviso apenas respondan.</div>
+        </div>
+        <div class="ask"><div class="f">Pregúntale al Coordinador…</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ VISTA 2 · ESTRATEGIA (LA MESA) ═══════════════ -->
+  <div class="view" id="v-es">
+    <div class="estr">
+      <div class="ehead">
+        <h1>La mesa</h1>
+        <p>Cuatro consejeros miran tu operación desde ángulos distintos y traen lo que hay que decidir.
+          Cada uno tiene su brief aquí; entrar a su nombre abre su superficie completa.</p>
+      </div>
+
+      <div class="mesa-wrap">
+        <div class="mesa">
+          <div class="lbl">En juego este mes</div>
+          <div class="big">USD 47.300</div>
+          <div class="sub">6 decisiones abiertas · 2 vencen esta semana</div>
+        </div>
+
+        <!-- arriba izquierda -->
+        <div class="seat" style="left:5%;top:2%">
+          <div class="card" onclick="go('a-mer')">
+            <div class="who"><span class="av" style="background:var(--mercado)">ME</span>
+              <div><div class="nm">Mercado</div><div class="rol">Inteligencia de mercados</div></div></div>
+            <div class="brief">Estás pagando <b>USD 3,40/u</b> por los kits de embrague.
+              La mediana del mercado colombiano es <b>USD 2,85</b>. Tres importadores los traen
+              de Vietnam a <b>2,60</b>.</div>
+            <div class="foot"><span class="n up">+19,3%</span>
+              <span class="chip r">sobre mercado</span><span class="go">Abrir →</span></div>
+          </div>
+        </div>
+
+        <!-- arriba derecha -->
+        <div class="seat" style="right:5%;top:2%">
+          <div class="card" onclick="go('a-aba')">
+            <div class="who"><span class="av" style="background:var(--abasto)">AB</span>
+              <div><div class="nm">Abastecimiento</div><div class="rol">Qué pedir y cuándo</div></div></div>
+            <div class="brief"><b>14 referencias</b> bajo punto de reorden. Las pastillas de freno
+              se agotan en <b>19 días</b> y el proveedor de Ningbo tarda <b>52</b> puerta a puerta,
+              no los 38 que promete.</div>
+            <div class="foot"><span class="n">14 SKU</span>
+              <span class="chip a">4 críticas</span><span class="go">Abrir →</span></div>
+          </div>
+        </div>
+
+        <!-- abajo izquierda -->
+        <div class="seat" style="left:5%;bottom:2%">
+          <div class="card" onclick="go('a-tes')">
+            <div class="who"><span class="av" style="background:var(--tesoreria)">TE</span>
+              <div><div class="nm">Tesorería</div><div class="rol">Cuándo pega cada desembolso</div></div></div>
+            <div class="brief">Octubre concentra <b>USD 128k</b> entre anticipos, fletes y
+              arancel más IVA. Es tu mes más flojo de recaudo: quedas con
+              <b>11 días</b> de colchón.</div>
+            <div class="foot"><span class="n up">USD 128k</span>
+              <span class="chip r">choque en oct</span><span class="go">Abrir →</span></div>
+          </div>
+        </div>
+
+        <!-- abajo derecha -->
+        <div class="seat" style="right:5%;bottom:2%">
+          <div class="card" onclick="go('a-ana')">
+            <div class="who"><span class="av" style="background:var(--analista)">AN</span>
+              <div><div class="nm">Analista</div><div class="rol">Histórico de importaciones</div></div></div>
+            <div class="brief">En 24 meses y <b>186 importaciones</b>, el depósito te costó
+              <b>USD 31.400</b> que no estaban presupuestados. El <b>71%</b> salió de embarques
+              con inconsistencias documentales.</div>
+            <div class="foot"><span class="n">186 imports</span>
+              <span class="chip n">24 meses</span><span class="go">Abrir →</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PÁGINA · MERCADO ═══════════════ -->
+  <div class="view" id="v-a-mer">
+    <div class="apage">
+      <div class="abar">
+        <span class="back" onclick="go('es')">← La mesa</span>
+        <span class="av" style="background:var(--mercado)">ME</span>
+        <div><h2>Inteligencia de mercados</h2>
+          <div class="s">Mercado · corte de declaraciones a julio 2026 · 24 meses de historia</div></div>
+      </div>
+      <div class="awrap">
+        <p class="lede">Tu costo no se compara contra tu propia historia: se compara contra
+          <b>lo que paga el resto del país</b> por la misma partida. Aquí está esa diferencia,
+          referencia por referencia.</p>
+
+        <div class="grid g3">
+          <div class="panel"><h3>Sobrecosto anualizado</h3>
+            <div class="kpi bad">USD 84.200</div>
+            <div class="kd">si sostienes los precios actuales en las 6 referencias por encima de mercado</div></div>
+          <div class="panel"><h3>Referencias sobre mercado</h3>
+            <div class="kpi">6 <span style="font-size:15px;color:var(--mut);font-weight:400">de 34</span></div>
+            <div class="kd">concentran el 41% de tu gasto de importación</div></div>
+          <div class="panel"><h3>Mejor oportunidad</h3>
+            <div class="kpi good">−23,5%</div>
+            <div class="kd">kits de embrague, cambiando de origen a Vietnam</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Tu precio contra el mercado colombiano</h3>
+          <table>
+            <tr><th>Referencia</th><th>Partida</th><th class="num">Tu USD/u</th>
+                <th class="num">Mediana país</th><th class="num">Δ</th><th>Origen dominante</th><th>Importadores</th></tr>
+            <tr><td><b>Kit de embrague</b></td><td>8708.30.90</td><td class="num">3,40</td>
+                <td class="num">2,85</td><td class="num up">+19,3%</td><td>Vietnam (41%)</td><td>28</td></tr>
+            <tr><td><b>Pastilla de freno</b></td><td>8708.30.10</td><td class="num">1,92</td>
+                <td class="num">1,74</td><td class="num up">+10,3%</td><td>China (63%)</td><td>54</td></tr>
+            <tr><td><b>Amortiguador</b></td><td>8708.80.00</td><td class="num">11,20</td>
+                <td class="num">12,05</td><td class="num down">−7,1%</td><td>México (38%)</td><td>19</td></tr>
+            <tr><td><b>Rodamiento</b></td><td>8482.10.00</td><td class="num">2,15</td>
+                <td class="num">1,88</td><td class="num up">+14,4%</td><td>China (71%)</td><td>66</td></tr>
+            <tr><td><b>Filtro de aceite</b></td><td>8421.23.00</td><td class="num">0,94</td>
+                <td class="num">0,97</td><td class="num down">−3,1%</td><td>China (58%)</td><td>72</td></tr>
+          </table>
+          <div class="ev"><b>De dónde sale:</b> declaraciones de importación colombianas de los últimos
+            24 meses para las mismas subpartidas. La mediana excluye el 5% superior e inferior.
+            <b>Lo que este dato no ve:</b> calidad, garantía ni condiciones de pago —
+            un precio más bajo puede ser otro producto.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:16px">
+          <div class="panel"><h3>Kit de embrague · USD/unidad, 24 meses</h3>
+            <svg viewBox="0 0 560 190" style="width:100%;height:auto">
+              <line x1="34" y1="20" x2="34" y2="150" stroke="#e6e6eb"/>
+              <line x1="34" y1="150" x2="548" y2="150" stroke="#e6e6eb"/>
+              <text x="4" y="26" font-size="10" fill="#b3b3ba">3,6</text>
+              <text x="4" y="92" font-size="10" fill="#b3b3ba">3,0</text>
+              <text x="4" y="154" font-size="10" fill="#b3b3ba">2,4</text>
+              <polyline fill="none" stroke="#c8891f" stroke-width="2.5"
+                points="34,96 78,92 122,88 166,84 210,80 254,74 298,66 342,60 386,52 430,46 474,40 518,34"/>
+              <polyline fill="none" stroke="#8a8a8f" stroke-width="2" stroke-dasharray="5 4"
+                points="34,104 78,106 122,102 166,108 210,112 254,110 298,114 342,116 386,118 430,120 474,122 518,124"/>
+              <circle cx="518" cy="34" r="4" fill="#c8891f"/>
+              <text x="360" y="26" font-size="11" fill="#c8891f" font-weight="700">tu precio 3,40</text>
+              <text x="360" y="142" font-size="11" fill="#8a8a8f">mediana país 2,85</text>
+            </svg>
+            <div class="note">Tu precio subió 21% mientras el mercado bajó 4%. La brecha se abrió
+              hace nueve meses y no se ha cerrado.</div>
+          </div>
+          <div class="panel"><h3>Orígenes alternos · kit de embrague</h3>
+            <table>
+              <tr><th>Origen</th><th class="num">USD/u</th><th class="num">Tránsito</th><th>Arancel</th></tr>
+              <tr><td><b>Vietnam</b></td><td class="num">2,60</td><td class="num">31 d</td>
+                  <td><span class="chip g">0% · TLC</span></td></tr>
+              <tr><td>India</td><td class="num">2,78</td><td class="num">38 d</td>
+                  <td><span class="chip n">10%</span></td></tr>
+              <tr><td>China <span class="chip n">actual</span></td><td class="num">3,40</td>
+                  <td class="num">34 d</td><td><span class="chip n">10%</span></td></tr>
+            </table>
+            <div class="note">Tres importadores colombianos ya se movieron a Vietnam en los
+              últimos 8 meses. Ninguno volvió.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PÁGINA · ABASTECIMIENTO ═══════════════ -->
+  <div class="view" id="v-a-aba">
+    <div class="apage">
+      <div class="abar">
+        <span class="back" onclick="go('es')">← La mesa</span>
+        <span class="av" style="background:var(--abasto)">AB</span>
+        <div><h2>Abastecimiento</h2>
+          <div class="s">Abastecimiento · 34 referencias vigiladas · cobertura al 27 de agosto</div></div>
+      </div>
+      <div class="awrap">
+        <p class="lede">Cuándo pedir no depende del inventario: depende de <b>cuánto se demora
+          de verdad</b> cada proveedor. Aquí está el lead time real medido contra el prometido.</p>
+
+        <div class="grid g3">
+          <div class="panel"><h3>Bajo punto de reorden</h3>
+            <div class="kpi bad">14</div><div class="kd">4 de ellas se agotan antes de que llegue un pedido nuevo</div></div>
+          <div class="panel"><h3>Brecha de lead time</h3>
+            <div class="kpi bad">+14 días</div><div class="kd">promedio entre lo prometido y lo real, Ningbo</div></div>
+          <div class="panel"><h3>Quiebres evitables</h3>
+            <div class="kpi">7</div><div class="kd">en 24 meses, todos por pedir tarde, no por falta de proveedor</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Pedir ya</h3>
+          <table>
+            <tr><th>Referencia</th><th class="num">Cobertura</th><th class="num">Lead real</th>
+                <th class="num">Se agota</th><th class="num">Cantidad</th><th>Estado</th></tr>
+            <tr><td><b>Pastilla de freno cerámica</b></td><td class="num">19 d</td><td class="num">52 d</td>
+                <td class="num">15 sep</td><td class="num">6.000 u</td><td><span class="chip r">tarde</span></td></tr>
+            <tr><td><b>Kit de embrague</b></td><td class="num">27 d</td><td class="num">49 d</td>
+                <td class="num">23 sep</td><td class="num">4.800 u</td><td><span class="chip r">tarde</span></td></tr>
+            <tr><td><b>Rodamiento 6204</b></td><td class="num">34 d</td><td class="num">44 d</td>
+                <td class="num">30 sep</td><td class="num">4.200 u</td><td><span class="chip a">ajustado</span></td></tr>
+            <tr><td><b>Manguera de radiador</b></td><td class="num">41 d</td><td class="num">39 d</td>
+                <td class="num">7 oct</td><td class="num">1.800 u</td><td><span class="chip a">ajustado</span></td></tr>
+            <tr><td>Filtro de aceite</td><td class="num">68 d</td><td class="num">41 d</td>
+                <td class="num">3 nov</td><td class="num">—</td><td><span class="chip g">a tiempo</span></td></tr>
+          </table>
+          <div class="ev"><b>De dónde sale:</b> consumo de los últimos 6 meses contra existencias de
+            hoy, y lead time medido puerta a puerta en tus propias importaciones cerradas.
+            <b>Lo que este dato no ve:</b> pedidos especiales de clientes y campañas comerciales
+            que aún no están en el histórico.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:16px">
+          <div class="panel"><h3>Prometido contra real · por proveedor</h3>
+            <table>
+              <tr><th>Proveedor</th><th class="num">Promete</th><th class="num">Cumple</th><th class="num">Brecha</th></tr>
+              <tr><td><b>Ningbo Auto Parts</b></td><td class="num">38 d</td><td class="num">52 d</td>
+                  <td class="num up">+14</td></tr>
+              <tr><td>Shenzhen Brake Co.</td><td class="num">42 d</td><td class="num">47 d</td>
+                  <td class="num up">+5</td></tr>
+              <tr><td>Grupo Bajío (MX)</td><td class="num">21 d</td><td class="num">22 d</td>
+                  <td class="num down">+1</td></tr>
+              <tr><td>Hanil Sensors (KR)</td><td class="num">45 d</td><td class="num">44 d</td>
+                  <td class="num down">−1</td></tr>
+            </table>
+            <div class="note">Ningbo concentra el 58% de tu volumen y es el que más se demora.
+              Es la conversación que Mercado y Tesorería también quieren tener.</div>
+          </div>
+          <div class="panel"><h3>Estacionalidad · pastillas de freno</h3>
+            <svg viewBox="0 0 460 180" style="width:100%;height:auto">
+              <line x1="30" y1="150" x2="450" y2="150" stroke="#e6e6eb"/>
+              <g fill="#2f7cf6" opacity=".82">
+                <rect x="38" y="112" width="24" height="38" rx="3"/>
+                <rect x="72" y="104" width="24" height="46" rx="3"/>
+                <rect x="106" y="96" width="24" height="54" rx="3"/>
+                <rect x="140" y="88" width="24" height="62" rx="3"/>
+                <rect x="174" y="70" width="24" height="80" rx="3"/>
+                <rect x="208" y="58" width="24" height="92" rx="3"/>
+                <rect x="242" y="44" width="24" height="106" rx="3"/>
+                <rect x="276" y="38" width="24" height="112" rx="3"/>
+                <rect x="310" y="52" width="24" height="98" rx="3"/>
+                <rect x="344" y="76" width="24" height="74" rx="3"/>
+                <rect x="378" y="100" width="24" height="50" rx="3"/>
+                <rect x="412" y="118" width="24" height="32" rx="3"/>
+              </g>
+              <text x="252" y="30" font-size="11" fill="#2f7cf6" font-weight="700">pico jul–ago</text>
+              <text x="34" y="168" font-size="10" fill="#b3b3ba">E F M A M J J A S O N D</text>
+            </svg>
+            <div class="note">El pico de consumo es julio y agosto. Con 52 días de lead time,
+              el pedido debía salir en mayo. Salió en junio los últimos tres años.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PÁGINA · TESORERÍA ═══════════════ -->
+  <div class="view" id="v-a-tes">
+    <div class="apage">
+      <div class="abar">
+        <span class="back" onclick="go('es')">← La mesa</span>
+        <span class="av" style="background:var(--tesoreria)">TE</span>
+        <div><h2>Tesorería</h2>
+          <div class="s">Tesorería · proyección a 4 meses · TRM del día</div></div>
+      </div>
+      <div class="awrap">
+        <p class="lede">Una importación no se paga una vez: se paga <b>cinco veces y en momentos
+          distintos</b>. Aquí está cuándo pega cada desembolso y si la caja lo aguanta.</p>
+
+        <div class="grid g3">
+          <div class="panel"><h3>Comprometido a 4 meses</h3>
+            <div class="kpi">USD 341k</div><div class="kd">entre anticipos, fletes, tributos y agencia</div></div>
+          <div class="panel"><h3>Mes de choque</h3>
+            <div class="kpi bad">Octubre</div><div class="kd">USD 128k contra el mes más flojo de recaudo</div></div>
+          <div class="panel"><h3>Colchón mínimo</h3>
+            <div class="kpi bad">11 días</div><div class="kd">del 14 al 25 de octubre</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Calendario de desembolsos</h3>
+          <table>
+            <tr><th>Importación</th><th>Concepto</th><th class="num">Monto</th><th class="num">Fecha</th><th>Estado</th></tr>
+            <tr><td><b>IMP-0431</b></td><td>Arancel + IVA</td><td class="num">9.418</td>
+                <td class="num">29 ago</td><td><span class="chip a">esta semana</span></td></tr>
+            <tr><td><b>IMP-0431</b></td><td>Almacenaje y agencia</td><td class="num">2.940</td>
+                <td class="num">2 sep</td><td><span class="chip r">creciendo</span></td></tr>
+            <tr><td><b>IMP-0434</b></td><td>Anticipo 30% proveedor</td><td class="num">41.200</td>
+                <td class="num">12 sep</td><td><span class="chip n">programado</span></td></tr>
+            <tr><td><b>IMP-0434</b></td><td>Flete internacional</td><td class="num">8.600</td>
+                <td class="num">4 oct</td><td><span class="chip n">programado</span></td></tr>
+            <tr><td><b>IMP-0434</b></td><td>Arancel + IVA</td><td class="num">31.900</td>
+                <td class="num">18 oct</td><td><span class="chip r">choque</span></td></tr>
+            <tr><td><b>IMP-0436</b></td><td>Anticipo 30% proveedor</td><td class="num">46.500</td>
+                <td class="num">21 oct</td><td><span class="chip r">choque</span></td></tr>
+          </table>
+          <div class="ev"><b>De dónde sale:</b> órdenes en firme, cotizaciones de flete vigentes y
+            liquidación estimada con la partida declarada de cada ítem.
+            <b>Lo que este dato no ve:</b> el recaudo real de tus clientes — la proyección de
+            ingreso usa tu comportamiento de cobro de los últimos 12 meses.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:16px">
+          <div class="panel"><h3>Caja proyectada</h3>
+            <svg viewBox="0 0 560 190" style="width:100%;height:auto">
+              <line x1="40" y1="150" x2="548" y2="150" stroke="#e6e6eb"/>
+              <line x1="40" y1="118" x2="548" y2="118" stroke="#fecaca" stroke-dasharray="5 4"/>
+              <text x="452" y="112" font-size="10" fill="#b91c1c">mínimo operativo</text>
+              <polyline fill="none" stroke="#0f9488" stroke-width="2.5"
+                points="60,60 160,72 260,88 360,132 460,104 540,78"/>
+              <circle cx="360" cy="132" r="5" fill="#b91c1c"/>
+              <text x="316" y="152" font-size="11" fill="#b91c1c" font-weight="700">oct</text>
+              <text x="52" y="172" font-size="10" fill="#b3b3ba">sep</text>
+              <text x="252" y="172" font-size="10" fill="#b3b3ba">oct</text>
+              <text x="452" y="172" font-size="10" fill="#b3b3ba">nov</text>
+            </svg>
+            <div class="note">Octubre cruza por debajo del mínimo operativo durante 11 días.
+              Mover el anticipo de IMP-0436 dos semanas lo evita sin tocar la fecha de llegada.</div>
+          </div>
+          <div class="panel"><h3>Costo landed · prometido contra real</h3>
+            <table>
+              <tr><th>Importación</th><th class="num">Estimado</th><th class="num">Real</th><th class="num">Δ</th></tr>
+              <tr><td><b>IMP-0419</b></td><td class="num">4,12</td><td class="num">4,47</td>
+                  <td class="num up">+8,5%</td></tr>
+              <tr><td><b>IMP-0412</b></td><td class="num">2,05</td><td class="num">2,08</td>
+                  <td class="num up">+1,5%</td></tr>
+              <tr><td><b>IMP-0408</b></td><td class="num">11,90</td><td class="num">11,74</td>
+                  <td class="num down">−1,3%</td></tr>
+              <tr><td><b>IMP-0401</b></td><td class="num">1,88</td><td class="num">2,31</td>
+                  <td class="num up">+22,9%</td></tr>
+            </table>
+            <div class="note">Cuando el estimado se rompe, casi siempre es almacenaje no previsto.
+              Es la misma plata que el Analista encontró en el histórico.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════ PÁGINA · ANALISTA ═══════════════ -->
+  <div class="view" id="v-a-ana">
+    <div class="apage">
+      <div class="abar">
+        <span class="back" onclick="go('es')">← La mesa</span>
+        <span class="av" style="background:var(--analista)">AN</span>
+        <div><h2>Histórico de importaciones</h2>
+          <div class="s">Analista · 186 importaciones cerradas · sep 2024 – ago 2026</div></div>
+      </div>
+      <div class="awrap">
+        <p class="lede">Tu propia historia ya contiene el diagnóstico. Estas son las cosas que
+          <b>se repiten</b>, medidas, no supuestas.</p>
+
+        <div class="grid g3">
+          <div class="panel"><h3>Sobrecosto de retención</h3>
+            <div class="kpi bad">USD 31.400</div><div class="kd">almacenaje y demoraje no presupuestados en 24 meses</div></div>
+          <div class="panel"><h3>Ciclo puerta a bodega</h3>
+            <div class="kpi">54,2 días</div><div class="kd">mediana · el referente del sector es 43</div></div>
+          <div class="panel"><h3>Aforo físico</h3>
+            <div class="kpi bad">23%</div><div class="kd">de tus importaciones · el promedio nacional es 9%</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Dónde se va el tiempo</h3>
+          <table>
+            <tr><th>Etapa</th><th class="num">Tus días</th><th class="num">Referente</th><th style="width:34%">Brecha</th></tr>
+            <tr><td><b>Producción en origen</b></td><td class="num">21,4</td><td class="num">18,0</td>
+                <td><div class="bar"><i style="width:24%;background:#fcd34d"></i></div></td></tr>
+            <tr><td><b>Tránsito internacional</b></td><td class="num">19,8</td><td class="num">19,0</td>
+                <td><div class="bar"><i style="width:6%;background:#86efac"></i></div></td></tr>
+            <tr><td><b>Puerto y depósito</b></td><td class="num">6,1</td><td class="num">2,5</td>
+                <td><div class="bar"><i style="width:86%;background:#f87171"></i></div></td></tr>
+            <tr><td><b>Nacionalización</b></td><td class="num">4,7</td><td class="num">2,0</td>
+                <td><div class="bar"><i style="width:72%;background:#f87171"></i></div></td></tr>
+            <tr><td><b>Retiro y transporte</b></td><td class="num">2,2</td><td class="num">1,5</td>
+                <td><div class="bar"><i style="width:18%;background:#fcd34d"></i></div></td></tr>
+          </table>
+          <div class="note">Las dos etapas donde corre plata son justo las dos peores.
+            No es un problema de navieras ni de proveedores: es tuyo, y es corregible.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:16px">
+          <div class="panel"><h3>El patrón que más te cuesta</h3>
+            <p style="font-size:13px;line-height:1.7;color:var(--ink2)">
+              De <b>186</b> importaciones, <b>43</b> llegaron con inconsistencia entre la
+              descripción de la factura y la del packing list. De esas 43, <b>31 recibieron aforo
+              físico</b> (72%). De las 143 sin inconsistencia, solo <b>12</b> (8%).</p>
+            <p style="font-size:13px;line-height:1.7;color:var(--ink2);margin-top:11px">
+              Cada aforo físico añadió <b>3,8 días</b> de depósito en mediana, a un costo medio de
+              <b>USD 186/día</b>. Ahí están los <b>USD 31.400</b>.</p>
+            <div class="ev"><b>Cómo se midió:</b> comparación de campo a campo entre documentos
+              extraídos, cruzada con el tipo de aforo registrado en cada declaración.
+              <b>Lo que este dato no ve:</b> la selectividad de la DIAN también pesa por partida
+              y por trimestre; la inconsistencia explica buena parte, no todo.</div>
+          </div>
+          <div class="panel"><h3>Aforo físico según consistencia documental</h3>
+            <svg viewBox="0 0 400 200" style="width:100%;height:auto">
+              <text x="20" y="30" font-size="11.5" fill="#3a3a3c">Con inconsistencia (43)</text>
+              <rect x="20" y="40" width="340" height="26" rx="5" fill="#f0f0f4"/>
+              <rect x="20" y="40" width="245" height="26" rx="5" fill="#f87171"/>
+              <text x="278" y="58" font-size="12" fill="#b91c1c" font-weight="700">72%</text>
+              <text x="20" y="108" font-size="11.5" fill="#3a3a3c">Sin inconsistencia (143)</text>
+              <rect x="20" y="118" width="340" height="26" rx="5" fill="#f0f0f4"/>
+              <rect x="20" y="118" width="28" height="26" rx="5" fill="#86efac"/>
+              <text x="60" y="136" font-size="12" fill="#15803d" font-weight="700">8%</text>
+              <text x="20" y="180" font-size="11" fill="#8a8a8f">Nueve veces más probable con documentos que no cuadran.</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function go(v){
+    document.querySelectorAll('.view').forEach(function(e){e.classList.remove('on')});
+    document.getElementById('v-'+v).classList.add('on');
+    var op = (v==='op');
+    document.getElementById('r-op').classList.toggle('on', op);
+    document.getElementById('r-es').classList.toggle('on', !op);
+    window.scrollTo(0,0);
+    document.querySelectorAll('.apage,.estr').forEach(function(e){e.scrollTop=0});
+  }
+  function ctab(el,id){
+    el.parentNode.querySelectorAll('.tab').forEach(function(t){t.classList.remove('on')});
+    el.classList.add('on');
+    ['p-log','p-adv'].forEach(function(p){
+      document.getElementById(p).classList.toggle('on', p===id);
+    });
+  }
+</script>
+</body>
+</html>
