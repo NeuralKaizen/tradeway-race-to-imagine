@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Estrategia · Abastecimiento — mock de producto</title>
+<style>
+  :root{
+    --line:#e6e6eb; --ink:#1c1c1e; --ink2:#3a3a3c; --mut:#8a8a8f; --mut2:#b3b3ba;
+    --blue:#2f7cf6; --soft:#f4f4f6;
+    --mercado:#c8891f; --abasto:#2f7cf6; --abasto-soft:#eef4ff; --abasto-line:#cddffb;
+    --tesoreria:#0f9488; --analista:#8b5cf6;
+    --card:0 8px 28px rgba(20,20,40,.12), 0 1px 3px rgba(20,20,40,.07);
+    --mono:ui-monospace,SFMono-Regular,Menlo,"Roboto Mono",monospace;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--soft);
+       display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+
+  /* ── shell ── */
+  .top{height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
+       gap:16px;padding:0 22px;flex:none;z-index:20;position:relative}
+  .mark{font-weight:800;font-size:14px;letter-spacing:.09em}
+  .nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;background:var(--soft);
+       border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+  .nav span{padding:8px 28px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
+  .nav span.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(20,20,40,.10)}
+  .kbar{margin-left:auto;width:250px;background:var(--soft);border:1px solid var(--line);border-radius:9px;
+        padding:7px 13px;font-size:12.5px;color:var(--mut);display:flex}
+  .kbar .k{margin-left:auto;font-size:11px}
+  .tenant{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .sq{width:24px;height:24px;border-radius:7px;background:#0f766e;color:#fff;font-size:11px;font-weight:700;
+      display:flex;align-items:center;justify-content:center}
+  .body{flex:1;display:flex;min-height:0}
+
+  .page{flex:1;display:flex;flex-direction:column;min-width:0}
+  .subnav{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;
+          align-items:center;gap:10px;flex:none}
+  .back{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;
+        justify-content:center;color:var(--ink2);cursor:pointer;font-size:16px;background:#fff;flex:none}
+  .back:hover{background:var(--soft)}
+  .sn-wrap{flex:1;display:flex;justify-content:center;gap:10px}
+  .sn{padding:9px 24px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;display:flex;
+      align-items:center;gap:9px;border-radius:10px;border:1px solid transparent}
+  .sn .dot{width:8px;height:8px;border-radius:50%}
+  .sn:hover:not(.on){color:var(--ink2);background:var(--soft)}
+  .sn.on{color:var(--ink);background:var(--abasto-soft);border-color:var(--abasto-line)}
+
+  .scroll{flex:1;overflow-y:auto}
+  .wrap{max-width:1240px;padding:24px 26px 60px;margin:0 auto;width:100%}
+
+  .head{display:flex;align-items:flex-start;gap:14px;margin-bottom:6px}
+  .head .av{width:38px;height:38px;border-radius:50%;background:var(--abasto);color:#fff;font-size:13px;
+            font-weight:700;display:flex;align-items:center;justify-content:center;flex:none;margin-top:2px}
+  .head h1{font-size:20px;font-weight:700;letter-spacing:-.01em}
+  .head .fresh{font-size:11.5px;color:var(--mut);margin-top:3px}
+  .head .fresh b{color:var(--ink2);font-weight:600}
+
+  .verdict{background:var(--abasto-soft);border:1px solid var(--abasto-line);border-radius:13px;
+           padding:15px 19px;margin:14px 0 18px;display:flex;gap:22px;align-items:center}
+  .verdict .txt{font-size:13.5px;line-height:1.65;color:var(--ink2);flex:1}
+  .verdict .txt b{color:var(--ink)}
+  .verdict .kpis{display:flex;gap:26px;flex:none}
+  .vk{text-align:right}
+  .vk .v{font-size:21px;font-weight:700;letter-spacing:-.02em;font-family:var(--mono)}
+  .vk .v.bad{color:#b91c1c}
+  .vk .l{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-top:2px}
+
+  .cols{display:grid;grid-template-columns:minmax(430px,46%) 1fr;gap:18px;align-items:start}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:14px;
+         box-shadow:0 1px 3px rgba(20,20,40,.05);overflow:hidden}
+  .panel .ph{padding:13px 17px 0;display:flex;align-items:center;gap:8px}
+  .panel h3{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut)}
+
+  .filters{display:flex;gap:6px;padding:12px 17px;align-items:center}
+  .chip-f{font-size:11.5px;padding:4px 12px;border-radius:20px;border:1px solid var(--line);color:var(--mut);
+          cursor:pointer;background:#fff}
+  .chip-f.on{background:var(--ink);color:#fff;border-color:var(--ink);font-weight:600}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  thead th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);
+           font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);background:#fbfbfd}
+  thead th.num, td.num{text-align:right}
+  tbody td{padding:11px 10px;border-bottom:1px solid #f2f2f5;color:var(--ink2);cursor:pointer}
+  tbody tr:hover td{background:#fafbff}
+  tbody tr.sel td{background:var(--abasto-soft)}
+  tbody tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--abasto)}
+  td b{color:var(--ink)}
+  td .sub{font-size:10.5px;color:var(--mut2)}
+  .num{font-family:var(--mono);font-size:12px}
+  .chip{display:inline-block;font-size:10px;font-weight:700;border-radius:20px;padding:2px 8px;white-space:nowrap}
+  .chip.r{background:#fee2e2;color:#b91c1c} .chip.a{background:#fef3c7;color:#b45309}
+  .chip.g{background:#dcfce7;color:#15803d} .chip.n{background:#f1f1f4;color:#71717a}
+  .tfoot{padding:10px 17px;font-size:11px;color:var(--mut);border-top:1px solid var(--line);background:#fbfbfd}
+
+  .movs{margin-top:16px}
+  .mov{display:flex;gap:11px;padding:11px 17px;border-bottom:1px solid #f2f2f5;font-size:12px;
+       color:var(--ink2);line-height:1.5;align-items:flex-start}
+  .mov:last-child{border-bottom:none}
+  .mov .when{font-family:var(--mono);font-size:10.5px;color:var(--mut2);flex:none;width:52px;padding-top:2px}
+  .mov b{color:var(--ink)}
+  .mov .tag{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-radius:4px;
+            padding:1px 6px;flex:none;margin-top:2px}
+  .tag.ll{background:#dcfce7;color:#15803d} .tag.rt{background:#fee2e2;color:#b91c1c}
+  .tag.pk{background:#e8f1ff;color:#1d5fd0} .tag.an{background:#ede9fe;color:#6d28d9}
+
+  .det{padding:18px 21px}
+  .det .dh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .det .dh h2{font-size:17px;font-weight:700}
+  .det .dh .part{font-size:11.5px;color:var(--mut);background:var(--soft);
+                 border:1px solid var(--line);border-radius:6px;padding:1px 8px}
+  .bignums{display:flex;gap:0;margin:15px 0 4px;border:1px solid var(--line);border-radius:11px;overflow:hidden}
+  .bn{flex:1;padding:12px 16px;border-right:1px solid var(--line)}
+  .bn:last-child{border-right:none}
+  .bn .v{font-size:20px;font-weight:700;font-family:var(--mono);letter-spacing:-.01em}
+  .bn .v.bad{color:#b91c1c} .bn .v.good{color:#15803d}
+  .bn .l{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-top:3px}
+
+  /* la cuenta: inventario vs pedido */
+  .tline{border:1px solid var(--line);border-radius:11px;padding:14px 16px;margin-top:14px}
+  .tline h4{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:11px}
+  .trow{display:grid;grid-template-columns:92px 1fr 150px;gap:12px;align-items:center;margin-bottom:9px;
+        font-size:11.5px;color:var(--ink2)}
+  .tbar{height:12px;border-radius:20px;background:#f0f0f4;overflow:hidden}
+  .tbar i{display:block;height:100%;border-radius:20px}
+  .tval{font-family:var(--mono);font-size:11px;color:var(--ink2);text-align:right}
+  .gapnote{font-size:12px;font-weight:600;margin-top:6px;padding-top:10px;border-top:1px dashed #ececf1}
+  .gapnote.bad{color:#b91c1c} .gapnote.good{color:#15803d}
+
+  .chart{margin:14px 0 4px}
+  .leg{display:flex;gap:16px;font-size:11px;color:var(--mut);margin-bottom:6px}
+  .subgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  .mini{border:1px solid var(--line);border-radius:11px;padding:13px 15px}
+  .mini h4{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);margin-bottom:10px}
+  .mini table td{padding:7px 8px 7px 0;cursor:default}
+  .mini table td:hover{background:none}
+  .mini .big{font-size:19px;font-weight:700;font-family:var(--mono)}
+  .mini .kd{font-size:11px;color:var(--mut);line-height:1.55;margin-top:4px}
+  .ev{background:#f8f9fc;border:1px solid #e9eaf0;border-radius:11px;padding:12px 15px;font-size:11.5px;
+      color:#57575c;line-height:1.65;margin-top:14px}
+  .ev b{color:var(--ink2)}
+  .ctas{display:flex;gap:9px;margin-top:15px}
+  .btn{font-size:12px;padding:8px 15px;border-radius:9px;border:1px solid var(--line);background:#fff;
+       cursor:pointer;color:var(--ink2);font-weight:500}
+  .btn.p{background:var(--abasto);border-color:var(--abasto);color:#fff;font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <span class="mark">TRADEWAY</span>
+  <div class="nav"><span>Operación</span><span class="on">Estrategia</span></div>
+  <div class="kbar">Buscar… <span class="k">⌘K</span></div>
+  <div class="tenant"><span class="sq">RA</span> Repuestos Andinos S.A.S.</div>
+</div>
+
+<div class="body">
+  <div class="page">
+    <div class="subnav">
+      <span class="back" title="Volver a la mesa">←</span>
+      <div class="sn-wrap">
+        <div class="sn"><span class="dot" style="background:var(--mercado)"></span>Inteligencia de mercados</div>
+        <div class="sn on"><span class="dot" style="background:var(--abasto)"></span>Abastecimiento</div>
+        <div class="sn"><span class="dot" style="background:var(--tesoreria)"></span>Tesorería</div>
+        <div class="sn"><span class="dot" style="background:var(--analista)"></span>Histórico</div>
+      </div>
+      <span style="width:36px"></span>
+    </div>
+
+    <div class="scroll"><div class="wrap">
+
+      <div class="head">
+        <span class="av">AB</span>
+        <div>
+          <h1>Abastecimiento</h1>
+          <div class="fresh">Consumo real de <b>24 meses</b> · lead time medido en tus importaciones
+            cerradas · existencias al <b>27 de agosto</b> · <b>34 referencias</b> vigiladas</div>
+        </div>
+      </div>
+
+      <div class="verdict">
+        <div class="txt"><b>14 de tus 34 referencias están bajo punto de reorden.</b> La más crítica:
+          pastillas de freno — 19 días de inventario contra 52 de lead time real. Si el pedido no
+          sale esta semana quedas <b>33 días descubierto</b>, y justo en el pico de consumo.</div>
+        <div class="kpis">
+          <div class="vk"><div class="v bad">14</div><div class="l">bajo reorden</div></div>
+          <div class="vk"><div class="v bad">+14 d</div><div class="l">brecha Ningbo</div></div>
+          <div class="vk"><div class="v">7</div><div class="l">quiebres en 24 m</div></div>
+        </div>
+      </div>
+
+      <div class="cols">
+        <div>
+          <div class="panel">
+            <div class="filters">
+              <span class="chip-f on" onclick="setf(this,'todas')">Todas · <span id="c-todas"></span></span>
+              <span class="chip-f" onclick="setf(this,'ya')">Pedir ya · <span id="c-ya"></span></span>
+              <span class="chip-f" onclick="setf(this,'aj')">Ajustadas · <span id="c-aj"></span></span>
+              <span class="chip-f" onclick="setf(this,'ok')">A tiempo · <span id="c-ok"></span></span>
+            </div>
+            <table>
+              <thead><tr><th>Referencia</th><th class="num">Cobertura</th><th class="num">Lead real</th>
+                <th class="num">Se agota</th><th>Estado</th></tr></thead>
+              <tbody id="tbody"></tbody>
+            </table>
+            <div class="tfoot">Cobertura = existencias / consumo proyectado. Lead real medido puerta a
+              puerta contra este proveedor. Mostrando las 8 más urgentes de 34.</div>
+          </div>
+
+          <div class="panel movs">
+            <div class="ph" style="padding-bottom:11px"><h3>Señales · esta semana</h3></div>
+            <div class="mov"><span class="when">4 sep</span><span class="tag ll">llega</span>
+              <span><b>IMP-0425</b> (amortiguadores) llega a Buenaventura: suma <b>55 días</b> de
+              cobertura a esa referencia.</span></div>
+            <div class="mov"><span class="when">ayer</span><span class="tag rt">retraso</span>
+              <span><b>Ningbo Auto Parts</b> entregó IMP-0419 con <b>+9 días</b> sobre lo prometido.
+              Su brecha acumulada sube a +14.</span></div>
+            <div class="mov"><span class="when">esta sem</span><span class="tag pk">pico</span>
+              <span>El consumo de <b>pastillas de freno</b> entró en su pico estacional:
+              <b>+38%</b> sobre el promedio del año.</span></div>
+            <div class="mov"><span class="when">hace 5 d</span><span class="tag an">antesala</span>
+              <span>Dos aprobaciones siguen en la Antesala <b>sin orden en firme</b>: rodamientos
+              (4.200 u) y mangueras (1.800 u). Cada semana de espera corre el agotamiento.</span></div>
+          </div>
+        </div>
+
+        <div class="panel det" id="det"></div>
+      </div>
+
+    </div></div>
+  </div>
+</div>
+
+<script>
+const REFS = [
+  { id:'pastilla', nombre:'Pastilla de freno cerámica', prov:'Ningbo Auto Parts', ex:1080,
+    cob:19, lead:52, prom:38, agota:'15 sep', llega:'18 oct',
+    sug:6000, cubre:'15 ene', fob:11520,
+    cons:[980,1040,1120,1180,1350,1480,1650,1720,1500,1240,1080,960],
+    ent:[['12 jul',54],['28 abr',49],['9 feb',53]],
+    lect:'El pico de consumo es julio–agosto y el pedido de este año volvió a salir tarde. Es el mismo patrón de los últimos tres años.',
+    evNo:'pedidos especiales de flotas ni campañas comerciales que aún no están en el histórico.' },
+  { id:'embrague', nombre:'Kit de embrague', prov:'Ningbo Auto Parts', ex:540,
+    cob:27, lead:49, prom:38, agota:'23 sep', llega:'15 oct',
+    sug:4800, cubre:'8 ene', fob:16320,
+    cons:[380,390,400,395,410,405,415,420,410,415,420,425],
+    ent:[['30 jun',51],['12 mar',47],['22 nov',50]],
+    lect:'Consumo estable pero lead time de 49 días reales: el punto de reorden correcto es 55 días de cobertura, no 38. Con la regla vieja siempre pides tarde.',
+    evNo:'el efecto de un cambio de proveedor que Mercado está proponiendo para esta misma referencia.' },
+  { id:'rodamiento', nombre:'Rodamiento 6204', prov:'Luoyang Bearings', ex:950,
+    cob:34, lead:44, prom:40, agota:'30 sep', llega:'10 oct',
+    sug:4200, cubre:'18 dic', fob:9030,
+    cons:[820,800,830,810,840,850,830,860,840,850,860,870],
+    ent:[['19 jul',46],['2 may',42],['14 ene',45]],
+    lect:'La aprobación ya está en la Antesala hace 5 días. Firmar la orden esta semana evita los 10 días descubiertos.',
+    evNo:'sustitución entre medidas — el 6204 y el 6205 no son intercambiables aunque el consumo se parezca.' },
+  { id:'manguera', nombre:'Manguera de radiador', prov:'Qingdao Rubber Co.', ex:205,
+    cob:41, lead:39, prom:35, agota:'7 oct', llega:'5 oct',
+    sug:1800, cubre:'2 ene', fob:2628,
+    cons:[150,148,152,155,150,149,153,151,150,152,148,150],
+    ent:[['8 jul',40],['19 abr',38],['2 feb',39]],
+    lect:'Cubierta por 2 días: sin margen para un rolleo. La aprobación de la Antesala también está esperando orden en firme.',
+    evNo:'roturas de stock del proveedor, que este año ya pasaron una vez.' },
+  { id:'sensor', nombre:'Sensor de oxígeno', prov:'Hanil Sensors', ex:120,
+    cob:48, lead:44, prom:45, agota:'14 oct', llega:'10 oct',
+    sug:null, cubre:null, fob:null,
+    cons:[72,74,73,75,74,76,75,77,76,75,74,76],
+    ent:[['26 jun',44],['8 mar',45],['12 dic',43]],
+    lect:'Hanil cumple lo que promete. El pedido puede esperar a mediados de septiembre sin riesgo.',
+    evNo:'el alza de precio trimestral que Mercado viene marcando en esta referencia.' },
+  { id:'amortiguador', nombre:'Amortiguador delantero', prov:'Grupo Bajío (MX)', ex:270,
+    cob:55, lead:22, prom:21, agota:'21 oct', llega:'18 sep',
+    sug:null, cubre:null, fob:null,
+    cons:[140,150,145,155,160,150,148,152,158,150,145,148],
+    ent:[['1 ago',22],['3 jun',23],['7 abr',21]],
+    lect:'México a 22 días reales te da margen de sobra. Es tu proveedor más confiable y el que permite trabajar con menos inventario.',
+    evNo:'nada relevante: esta referencia está sana por donde se mire.' },
+  { id:'filtro', nombre:'Filtro de aceite', prov:'Ningbo Auto Parts', ex:5900,
+    cob:68, lead:41, prom:41, agota:'3 nov', llega:'7 oct',
+    sug:null, cubre:null, fob:null,
+    cons:[2600,2580,2620,2650,2600,2640,2610,2660,2630,2600,2650,2620],
+    ent:[['22 jul',43],['30 abr',40],['15 feb',41]],
+    lect:'Sin urgencia. Revisar hacia el 20 de octubre.',
+    evNo:'cambios de mezcla entre tus dos marcas de filtro, que consumen contra la misma referencia.' },
+  { id:'bujia', nombre:'Bujía de encendido', prov:'Nagoya Parts (JP)', ex:4700,
+    cob:74, lead:40, prom:42, agota:'9 nov', llega:'6 oct',
+    sug:null, cubre:null, fob:null,
+    cons:[1900,1880,1920,1950,1900,1940,1910,1960,1930,1900,1950,1920],
+    ent:[['15 jul',39],['20 abr',41],['28 ene',40]],
+    lect:'Cobertura amplia y proveedor puntual. Nada que hacer este mes.',
+    evNo:'nada relevante para la decisión de compra.' },
+];
+
+const MESES=['E','F','M','A','M','J','J','A','S','O','N','D'];
+const fmt=n=>n.toLocaleString('es-CO');
+let filtro='todas', sel='pastilla';
+
+const gap=r=>r.lead-r.cob;
+function estado(r){ const g=gap(r); return g>14?'ya':(g>-7?'aj':'ok'); }
+function echip(r){
+  const e=estado(r);
+  return e==='ya' ? '<span class="chip r">pedir ya</span>'
+       : e==='aj' ? '<span class="chip a">ajustada</span>'
+                  : '<span class="chip g">a tiempo</span>';
+}
+function pasa(r){ return filtro==='todas' || estado(r)===filtro; }
+function tabla(){
+  document.getElementById('tbody').innerHTML = REFS.filter(pasa).map(r =>
+    '<tr class="'+(r.id===sel?'sel':'')+'" onclick="pick(\''+r.id+'\')">'+
+    '<td><b>'+r.nombre+'</b><br><span class="sub">'+r.prov+'</span></td>'+
+    '<td class="num">'+r.cob+' d</td><td class="num">'+r.lead+' d</td>'+
+    '<td class="num">'+r.agota+'</td><td>'+echip(r)+'</td></tr>').join('');
+  document.getElementById('c-todas').textContent=REFS.length;
+  ['ya','aj','ok'].forEach(e=>{
+    document.getElementById('c-'+e).textContent=REFS.filter(r=>estado(r)===e).length;
+  });
+}
+function setf(el,f){
+  filtro=f;
+  el.parentNode.querySelectorAll('.chip-f').forEach(c=>c.classList.remove('on'));
+  el.classList.add('on');
+  tabla();
+}
+function barras(cons){
+  const max=Math.max(...cons);
+  let s='';
+  cons.forEach((v,i)=>{
+    const h=Math.round(v/max*118), x=40+i*43, pico=v>=max*0.88;
+    s+='<rect x="'+x+'" y="'+(158-h)+'" width="30" height="'+h+'" rx="4" fill="'+
+       (pico?'#2f7cf6':'#bcd4fb')+'"/>'+
+       '<text x="'+(x+15)+'" y="174" font-size="10" fill="#b3b3ba" text-anchor="middle">'+MESES[i]+'</text>';
+  });
+  return s;
+}
+function pick(id){
+  sel=id; tabla();
+  const r=REFS.find(x=>x.id===id), g=gap(r), e=estado(r);
+  const esc=Math.max(r.cob,r.lead);
+  const invColor = e==='ya' ? '#fca5a5' : (e==='aj' ? '#fcd34d' : '#86efac');
+  document.getElementById('det').innerHTML =
+    '<div class="dh"><h2>'+r.nombre+'</h2><span class="part">'+r.prov+'</span>'+echip(r)+'</div>'+
+    '<div class="bignums">'+
+      '<div class="bn"><div class="v'+(e==='ya'?' bad':'')+'">'+r.cob+' d</div><div class="l">Cobertura hoy</div></div>'+
+      '<div class="bn"><div class="v">'+r.lead+' d</div><div class="l">Lead real · promete '+r.prom+'</div></div>'+
+      '<div class="bn"><div class="v">'+fmt(r.ex)+'</div><div class="l">Existencias (u)</div></div>'+
+    '</div>'+
+    '<div class="tline"><h4>La cuenta · si el pedido sale hoy</h4>'+
+      '<div class="trow"><span>Inventario</span><div class="tbar"><i style="width:'+
+        Math.round(r.cob/esc*100)+'%;background:'+invColor+'"></i></div>'+
+        '<span class="tval">se agota el '+r.agota+'</span></div>'+
+      '<div class="trow"><span>Pedido hoy</span><div class="tbar"><i style="width:'+
+        Math.round(r.lead/esc*100)+'%;background:#93c5fd"></i></div>'+
+        '<span class="tval">llegaría el '+r.llega+'</span></div>'+
+      '<div class="gapnote '+(g>0?'bad':'good')+'">'+
+        (g>0 ? g+' días descubiertos — el pedido llega después del agotamiento'
+             : 'Cubierta: el pedido llegaría '+(-g)+' días antes del agotamiento')+'</div>'+
+    '</div>'+
+    '<div class="chart"><div class="leg"><span>Consumo mensual · unidades</span>'+
+      '<span style="margin-left:auto">12 meses · azul oscuro = pico</span></div>'+
+    '<svg viewBox="0 0 560 182" style="width:100%;height:auto">'+barras(r.cons)+'</svg></div>'+
+    '<div class="subgrid">'+
+      '<div class="mini"><h4>Proveedor · promete vs cumple</h4><table>'+
+        '<tr><td>Prometido</td><td class="num">'+r.prom+' d</td></tr>'+
+        '<tr><td>Mediana real</td><td class="num"><b>'+r.lead+' d</b></td></tr>'+
+        r.ent.map(x=>'<tr><td style="color:var(--mut)">Entrega '+x[0]+'</td>'+
+          '<td class="num">'+x[1]+' d</td></tr>').join('')+
+      '</table></div>'+
+      '<div class="mini"><h4>Pedido sugerido</h4>'+
+        (r.sug
+          ? '<div class="big">'+fmt(r.sug)+' u</div>'+
+            '<div class="kd">cubre hasta el <b>'+r.cubre+'</b> · FOB estimado USD '+fmt(r.fob)+
+            '<br>Consumo proyectado del periodo + 20% de colchón de pico.</div>'
+          : '<div class="big" style="color:#15803d">—</div>'+
+            '<div class="kd">Sin pedido necesario por ahora. El agente vuelve a revisar cuando la '+
+            'cobertura baje del umbral de esta referencia.</div>')+
+      '</div>'+
+    '</div>'+
+    '<div class="ev"><b>Lectura del agente:</b> '+r.lect+'<br><b>De dónde sale:</b> consumo real de '+
+      '24 meses y lead time medido en tus importaciones cerradas con este proveedor. '+
+      '<b>Lo que este dato no ve:</b> '+r.evNo+'</div>'+
+    '<div class="ctas"><span class="btn p">Abrir decisión en la mesa</span>'+
+      '<span class="btn">Ver consumo detallado</span><span class="btn">Preguntar al agente</span></div>';
+}
+tabla(); pick('pastilla');
+</script>
+</body>
+</html>

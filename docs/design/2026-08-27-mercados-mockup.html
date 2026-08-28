@@ -18,31 +18,34 @@
        display:flex;flex-direction:column;overflow:hidden;font-size:14px}
 
   /* ── shell ── */
-  .top{height:52px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
-       gap:14px;padding:0 18px;flex:none;z-index:20}
-  .mark{font-weight:700;font-size:13px;letter-spacing:.08em}
-  .kbar{flex:1;max-width:460px;background:var(--soft);border:1px solid var(--line);border-radius:9px;
-        padding:7px 13px;font-size:13px;color:var(--mut);display:flex}
+  .top{height:58px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;
+       gap:16px;padding:0 22px;flex:none;z-index:20;position:relative}
+  .mark{font-weight:800;font-size:14px;letter-spacing:.09em}
+  .nav{position:absolute;left:50%;transform:translateX(-50%);display:flex;background:var(--soft);
+       border:1px solid var(--line);border-radius:12px;padding:4px;gap:2px}
+  .nav span{padding:8px 28px;border-radius:9px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer}
+  .nav span.on{background:#fff;color:var(--ink);box-shadow:0 2px 8px rgba(20,20,40,.10)}
+  .kbar{margin-left:auto;width:250px;background:var(--soft);border:1px solid var(--line);border-radius:9px;
+        padding:7px 13px;font-size:12.5px;color:var(--mut);display:flex}
   .kbar .k{margin-left:auto;font-size:11px}
-  .tenant{margin-left:auto;font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
+  .tenant{font-size:13px;color:var(--ink2);display:flex;align-items:center;gap:8px}
   .sq{width:24px;height:24px;border-radius:7px;background:#0f766e;color:#fff;font-size:11px;font-weight:700;
       display:flex;align-items:center;justify-content:center}
   .body{flex:1;display:flex;min-height:0}
-  .rail{width:66px;background:#fff;border-right:1px solid var(--line);padding:12px 0;display:flex;
-        flex-direction:column;align-items:center;gap:4px;flex:none}
-  .ri{width:52px;height:50px;border-radius:10px;display:flex;flex-direction:column;align-items:center;
-      justify-content:center;gap:3px;font-size:9px;color:var(--mut)}
-  .ri i{font-style:normal;font-size:17px}
-  .ri.on{background:#e8f1ff;color:var(--blue);font-weight:600}
 
   /* ── página ── */
   .page{flex:1;display:flex;flex-direction:column;min-width:0}
-  .subnav{background:#fff;border-bottom:1px solid var(--line);padding:0 26px;display:flex;gap:2px;flex:none}
-  .sn{padding:13px 15px;font-size:12.5px;font-weight:600;color:var(--mut);border-bottom:2px solid transparent;
-      cursor:pointer;display:flex;align-items:center;gap:7px}
+  .subnav{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;display:flex;
+          align-items:center;gap:10px;flex:none}
+  .back{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);display:flex;align-items:center;
+        justify-content:center;color:var(--ink2);cursor:pointer;font-size:16px;background:#fff;flex:none}
+  .back:hover{background:var(--soft)}
+  .sn-wrap{flex:1;display:flex;justify-content:center;gap:10px}
+  .sn{padding:9px 24px;font-size:13px;font-weight:600;color:var(--mut);cursor:pointer;display:flex;
+      align-items:center;gap:9px;border-radius:10px;border:1px solid transparent}
   .sn .dot{width:8px;height:8px;border-radius:50%}
-  .sn.on{color:var(--ink);border-bottom-color:var(--mercado)}
-  .sn:hover:not(.on){color:var(--ink2)}
+  .sn:hover:not(.on){color:var(--ink2);background:var(--soft)}
+  .sn.on{color:var(--ink);background:var(--mercado-soft);border-color:var(--mercado-line)}
 
   .scroll{flex:1;overflow-y:auto}
   .wrap{max-width:1240px;padding:24px 26px 60px}
@@ -147,23 +150,22 @@
 
 <div class="top">
   <span class="mark">TRADEWAY</span>
-  <div class="kbar">Buscar importación, referencia o proveedor… <span class="k">⌘K</span></div>
+  <div class="nav"><span>Operación</span><span class="on">Estrategia</span></div>
+  <div class="kbar">Buscar… <span class="k">⌘K</span></div>
   <div class="tenant"><span class="sq">RA</span> Repuestos Andinos S.A.S.</div>
 </div>
 
 <div class="body">
-  <div class="rail">
-    <div class="ri"><i>◱</i>Operación</div>
-    <div class="ri on"><i>◎</i>Estrategia</div>
-  </div>
-
   <div class="page">
     <div class="subnav">
-      <div class="sn">La mesa</div>
-      <div class="sn on"><span class="dot" style="background:var(--mercado)"></span>Inteligencia de mercados</div>
-      <div class="sn"><span class="dot" style="background:var(--abasto)"></span>Abastecimiento</div>
-      <div class="sn"><span class="dot" style="background:var(--tesoreria)"></span>Tesorería</div>
-      <div class="sn"><span class="dot" style="background:var(--analista)"></span>Histórico</div>
+      <span class="back" title="Volver a la mesa">←</span>
+      <div class="sn-wrap">
+        <div class="sn on"><span class="dot" style="background:var(--mercado)"></span>Inteligencia de mercados</div>
+        <div class="sn"><span class="dot" style="background:var(--abasto)"></span>Abastecimiento</div>
+        <div class="sn"><span class="dot" style="background:var(--tesoreria)"></span>Tesorería</div>
+        <div class="sn"><span class="dot" style="background:var(--analista)"></span>Histórico</div>
+      </div>
+      <span style="width:36px"></span>
     </div>
 
     <div class="scroll"><div class="wrap">
