@@ -68,9 +68,12 @@
                           linear-gradient(65deg,rgba(0,0,0,.04) 1px,transparent 1px);
          background-size:36px 36px;filter:drop-shadow(0 26px 34px rgba(30,30,60,.13))}
   .st{position:absolute;transform:translate(-50%,-50%);text-align:center;width:108px;z-index:3}
+  .st.link{cursor:pointer}
+  .st.link:hover .stl{color:var(--blue)}
   .plate{width:60px;height:34px;margin:0 auto;border-radius:9px;background:#fff;border:1px solid #dcdce2;
          box-shadow:0 6px 14px rgba(0,0,0,.13);transform:skewY(-12deg);position:relative}
   .plate.hot{border-color:#f87171;box-shadow:0 0 0 4px rgba(248,113,113,.18),0 6px 14px rgba(0,0,0,.13)}
+  .plate.warm{border-color:#fbbf24;box-shadow:0 0 0 4px rgba(251,191,36,.2),0 6px 14px rgba(0,0,0,.13)}
   .plate.ghost{background:linear-gradient(160deg,rgba(224,242,254,.9),rgba(232,229,254,.8));
                border:1px dashed #a5b4fc;box-shadow:none}
   .stl{font-size:10.5px;color:#57575c;margin-top:11px;line-height:1.3}
@@ -87,6 +90,7 @@
   .bubble{position:absolute;background:#fff5f5;border:1px solid #fecaca;border-radius:10px;padding:7px 11px;
           font-size:11px;color:#b91c1c;font-weight:600;box-shadow:0 8px 22px rgba(0,0,0,.12);
           white-space:nowrap;z-index:7}
+  .bubble.warn{background:#fffcf2;border-color:#fde68a;color:#b45309}
 
   .float{position:absolute;background:#fff;border:1px solid rgba(0,0,0,.06);border-radius:14px;
          box-shadow:var(--card);overflow:hidden;z-index:8}
@@ -142,7 +146,7 @@
         color:var(--ink2);box-shadow:0 2px 8px rgba(20,20,40,.05)}
   .m.ai b{color:var(--ink)}
   .m.ai .cite{display:inline-block;font-size:10.5px;color:var(--blue);border:1px solid #cfe0ff;
-              background:#f2f7ff;border-radius:5px;padding:0 6px;margin-top:7px}
+              background:#f2f7ff;border-radius:5px;padding:0 6px;margin-top:7px;cursor:pointer}
   .ask{padding:11px 14px;border-top:1px solid var(--line);background:#fff}
   .ask .f{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 12px;
           font-size:12.5px;color:var(--mut)}
@@ -261,10 +265,10 @@
         <div class="s">Filtros y bujías · Ningbo</div>
         <div class="burn cool">retiro programado jue</div></div></div>
 
-      <div class="op"><span class="pip" style="background:#22c55e"></span><div>
+      <div class="op"><span class="pip" style="background:#f59e0b"></span><div>
         <div class="n">IMP-0433</div>
         <div class="s">Sensores · Busan</div>
-        <div class="burn cool">en producción</div></div></div>
+        <div class="burn cool">cupo por reservar · zarpa el 3</div></div></div>
 
       <div class="cap mt">Antesala · 2</div>
       <div class="op ghost"><span class="pip" style="background:#a5b4fc"></span><div>
@@ -284,26 +288,30 @@
       <div class="stage">
         <div class="floor"></div>
 
-        <div class="st" style="left:9%;top:50%">
+        <div class="st" style="left:7%;top:52%">
           <div class="plate ghost"></div><div class="stl">Antesala</div></div>
-        <div class="st" style="left:25%;top:31%">
+        <div class="st" style="left:20%;top:34%">
           <div class="plate"></div><div class="stl">Origen</div></div>
-        <div class="st" style="left:42%;top:22%">
+        <div class="st link" style="left:33%;top:24%" onclick="go('cupos')">
+          <div class="plate warm"></div><div class="stl">Enturnamiento</div></div>
+        <div class="st" style="left:47%;top:20%">
           <div class="plate"></div><div class="stl">Tránsito</div></div>
-        <div class="st" style="left:60%;top:33%">
+        <div class="st" style="left:61%;top:30%">
           <div class="plate"></div><div class="stl">Puerto y depósito</div></div>
-        <div class="st" style="left:74%;top:52%">
+        <div class="st" style="left:74%;top:50%">
           <div class="plate hot"></div><div class="stl">Nacionalización</div></div>
-        <div class="st" style="left:88%;top:72%">
-          <div class="plate"></div><div class="stl">Retiro y bodega</div></div>
+        <div class="st link" style="left:88%;top:71%" onclick="go('cupos')">
+          <div class="plate warm"></div><div class="stl">Retiro y bodega</div></div>
 
-        <div class="cargo" style="left:69%;top:40%">IMP-0431 <span class="cost">USD 1.840</span></div>
-        <div class="cargo" style="left:53%;top:26%">IMP-0428 <span class="cost">USD 620</span></div>
-        <div class="cargo" style="left:36%;top:18%">IMP-0425</div>
+        <div class="cargo" style="left:69%;top:39%">IMP-0431 <span class="cost">USD 1.840</span></div>
+        <div class="cargo" style="left:56%;top:25%">IMP-0428 <span class="cost">USD 620</span></div>
+        <div class="cargo" style="left:42%;top:16%">IMP-0425</div>
+        <div class="cargo" style="left:30%;top:32%">IMP-0433</div>
 
-        <div class="bubble" style="left:60%;top:63%">Aforo físico · 2 documentos en discusión</div>
+        <div class="bubble" style="left:59%;top:62%">Aforo físico · 2 documentos en discusión</div>
+        <div class="bubble warn" style="left:23%;top:11%">Cupo del 3 sep al 87% · el siguiente, el 14</div>
 
-        <div class="coordman" style="left:47%;top:56%">
+        <div class="coordman" style="left:46%;top:55%">
           <div class="av">CO</div><div class="nm">Coordinador</div>
         </div>
       </div>
@@ -311,7 +319,7 @@
       <div class="float console">
         <div class="tabs">
           <div class="tab on" onclick="ctab(this,'p-log')">Registro</div>
-          <div class="tab" onclick="ctab(this,'p-adv')">Advertencias <span class="cnt">2</span></div>
+          <div class="tab" onclick="ctab(this,'p-adv')">Advertencias <span class="cnt">4</span></div>
         </div>
 
         <div class="pane on term" id="p-log">
@@ -329,6 +337,14 @@
             <span class="msg">Los días libres del depósito se agotaron el <b>martes</b></span><span class="res err">bloquea</span></div>
           <div class="tl"><span class="ts">09:15</span><span class="ag">Coordinador</span>
             <span class="msg">Pidió cita de retiro anticipada a la agencia</span><span class="res wait">en espera</span></div>
+          <div class="tl"><span class="ts">09:16</span><span class="ag">Coordinador</span>
+            <span class="msg">Pidió tarifa de camión <b>Cartagena → Itagüí</b> a 3 transportadoras</span><span class="res wait">en espera</span></div>
+          <div class="tl"><span class="ts">09:16</span><span class="ag">Coordinador</span>
+            <span class="msg">IMP-0431 sale del aforo el jueves y <b>no tiene camión asignado</b></span><span class="res err">bloquea</span></div>
+          <div class="tl"><span class="ts">09:17</span><span class="ag">Coordinador</span>
+            <span class="msg">Consolidó <b>4 zarpes</b> de Busan para IMP-0433 · MSC, ONE, Evergreen y HMM</span><span class="res ok">listo</span></div>
+          <div class="tl"><span class="ts">09:17</span><span class="ag">Coordinador</span>
+            <span class="msg">El zarpe del <b>3 sep</b> va al <b>87%</b> de cupo; el siguiente sale el <b>14</b></span><span class="res warn">revisar</span></div>
         </div>
 
         <div class="pane probs" id="p-adv">
@@ -338,12 +354,28 @@
               acumula <b>USD 1.840</b>. Si la inspección se mantiene para el jueves, llegarás a <b>USD 2.260</b>.</div>
             <div class="btns"><span class="btn p">Pedir cita anticipada</span><span class="btn">Ver desglose</span></div>
           </div>
+          <div class="prob">
+            <div class="h">Sale del aforo el jueves y no hay camión contratado</div>
+            <div class="d">Si la inspección libera IMP-0431 el jueves y no hay camión en puerto, el depósito
+              sigue corriendo y el fin de semana no hay retiro: <b>dos días más, USD 420</b>.
+              Dos transportadoras tienen cupo para el jueves; la tercera cobra <b>USD 90 menos</b>
+              pero solo carga el viernes.</div>
+            <div class="btns"><span class="btn p" onclick="go('cupos')">Ver transportadoras</span><span class="btn">Comparar costo total</span></div>
+          </div>
           <div class="prob warn">
             <div class="h">La partida declarada no es la que usa el mercado</div>
             <div class="d">Declaraste <b>8708.30.90</b> (arancel 10%). El <b>78%</b> de las importaciones
               colombianas de este ítem entran por <b>8708.30.10</b>, con arancel <b>5%</b>.
               En este embarque la diferencia es de <b>USD 2.140</b>.</div>
             <div class="btns"><span class="btn p">Revisar clasificación</span><span class="btn">Llevar a Estrategia</span></div>
+          </div>
+          <div class="prob warn">
+            <div class="h">El cupo del único zarpe que te sirve se está llenando</div>
+            <div class="d">Los sensores de IMP-0433 tienen que zarpar de Busan antes del <b>5 de septiembre</b>
+              para no romper cobertura. El zarpe del <b>3</b> va al <b>87%</b> de ocupación; el siguiente
+              sale el <b>14</b> y llega once días tarde. Entre uno y otro hay <b>USD 640</b> de diferencia
+              en flete, y el segundo además te deja sin stock.</div>
+            <div class="btns"><span class="btn p" onclick="go('cupos')">Ver zarpes</span><span class="btn">Reservar cupo</span></div>
           </div>
         </div>
       </div>
@@ -364,6 +396,13 @@
           <div class="m me">¿Cuánto me cuesta esperar al jueves?</div>
           <div class="m ai">Otros <b>USD 420</b> de almacenaje, más el demoraje del contenedor si pasa del
             viernes. Ya le pedí cita anticipada a la agencia; te aviso apenas respondan.</div>
+          <div class="m me">¿Y el camión para cuando salga?</div>
+          <div class="m ai">Todavía no está contratado. Pedí tarifa a tres transportadoras para
+            <b>Cartagena → Itagüí</b>: dos pueden el jueves y una cobra <b>USD 90 menos</b> pero solo
+            carga el viernes.<br><br>
+            Esperar al viernes te ahorra esos 90 y te cuesta <b>USD 420</b> de depósito. La opción barata
+            sale <b>USD 330 más cara</b>. Te lo dejo comparado para que escojas.
+            <span class="cite" onclick="go('cupos')">ver cupos y transportadoras →</span></div>
         </div>
         <div class="ask"><div class="f">Pregúntale al Coordinador…</div></div>
       </div>
@@ -768,15 +807,102 @@
       </div>
     </div>
   </div>
+
+  <!-- ═══════════════ PÁGINA · CUPOS (BUQUE Y CAMIÓN) ═══════════════ -->
+  <div class="view" id="v-cupos">
+    <div class="apage">
+      <div class="abar">
+        <span class="back" onclick="go('op')">← Operación</span>
+        <span class="av" style="background:var(--coord)">CO</span>
+        <div><h2>Cupos</h2>
+          <div class="s">Coordinador · buque en origen y camión en destino · 27 de agosto de 2026</div></div>
+      </div>
+      <div class="awrap">
+        <p class="lede">Conseguir cupo es el mismo problema dos veces: <b>un espacio en un buque</b> que
+          zarpe cuando te sirve, y <b>un camión en el puerto</b> el día que la carga queda libre.
+          Hoy eso se persigue naviera por naviera y transportadora por transportadora. Aquí están
+          las dos puntas en una sola tabla, con lo que cuesta equivocarse.</p>
+
+        <div class="grid g3">
+          <div class="panel"><h3>Zarpes que te sirven</h3>
+            <div class="kpi">4 <span style="font-size:15px;color:var(--mut);font-weight:400">de 11</span></div>
+            <div class="kd">Busan → Cartagena en los próximos 25 días, entre las cuatro navieras</div></div>
+          <div class="panel"><h3>Cupo del que te sirve</h3>
+            <div class="kpi bad">87%</div>
+            <div class="kd">ocupación del zarpe del 3 sep · el siguiente no sale hasta el 14</div></div>
+          <div class="panel"><h3>Camiones para el jueves</h3>
+            <div class="kpi">2 <span style="font-size:15px;color:var(--mut);font-weight:400">de 3</span></div>
+            <div class="kd">disponibles el día en que IMP-0431 sale del aforo</div></div>
+        </div>
+
+        <div class="panel">
+          <h3>Zarpes desde Busan · sensores IMP-0433</h3>
+          <table>
+            <tr><th>Naviera</th><th>Buque</th><th>Zarpe</th><th class="num">Tránsito</th>
+                <th class="num">Cupo usado</th><th class="num">USD/cont.</th><th>Qué implica</th></tr>
+            <tr><td><b>MSC</b></td><td>MSC ARIETE</td><td>3 sep</td><td class="num">33 d</td>
+                <td class="num">87%</td><td class="num">2.480</td>
+                <td><span class="chip g">llega a tiempo</span></td></tr>
+            <tr><td><b>ONE</b></td><td>ONE OLYMPUS</td><td>6 sep</td><td class="num">36 d</td>
+                <td class="num">41%</td><td class="num">2.610</td>
+                <td><span class="chip a">3 días de holgura menos</span></td></tr>
+            <tr><td><b>Evergreen</b></td><td>EVER LOYAL</td><td>14 sep</td><td class="num">31 d</td>
+                <td class="num">12%</td><td class="num">3.120</td>
+                <td><span class="chip r">11 días tarde</span></td></tr>
+            <tr><td><b>HMM</b></td><td>HMM GARNET</td><td>21 sep</td><td class="num">34 d</td>
+                <td class="num">8%</td><td class="num">2.390</td>
+                <td><span class="chip r">21 días tarde</span></td></tr>
+          </table>
+          <div class="note">Sólo el del 3 de septiembre llega antes de que se agoten los sensores.
+            Los otros tres son baratos porque nadie los quiere: llegan cuando ya rompiste cobertura.</div>
+          <div class="ev"><b>De dónde sale:</b> itinerarios publicados por las cuatro navieras que cubren
+            Busan → Cartagena, consolidados en una sola tabla y cruzados con tu fecha de agotamiento.
+            <b>Lo que este dato no ve:</b> el cupo sólo se confirma al reservar, y la ocupación publicada
+            va con hasta 48 horas de rezago.</div>
+        </div>
+
+        <div class="grid g2" style="margin-top:16px">
+          <div class="panel"><h3>Camión · Cartagena → Itagüí · IMP-0431</h3>
+            <table>
+              <tr><th>Transportadora</th><th>Puede cargar</th><th class="num">Tarifa</th>
+                  <th>Escolta</th><th>Estado</th></tr>
+              <tr><td><b>Transportes del Caribe</b></td><td>jue 4 sep</td><td class="num">690</td>
+                  <td>no</td><td><span class="chip g">disponible</span></td></tr>
+              <tr><td><b>Coltanques</b></td><td>jue 4 sep</td><td class="num">720</td>
+                  <td>sí</td><td><span class="chip g">disponible</span></td></tr>
+              <tr><td><b>Rápido Andino</b></td><td>vie 5 sep</td><td class="num">600</td>
+                  <td>sí</td><td><span class="chip r">cuesta 2 días</span></td></tr>
+            </table>
+            <div class="note">La tarifa sola no decide. Rápido Andino cobra USD 90 menos y te deja
+              el contenedor dos días más en depósito, que son USD 420.</div>
+          </div>
+          <div class="panel"><h3>Costo total de retiro, no sólo el flete</h3>
+            <svg viewBox="0 0 400 200" style="width:100%;height:auto">
+              <text x="20" y="30" font-size="11.5" fill="#3a3a3c">Jueves · Transportes del Caribe</text>
+              <rect x="20" y="40" width="340" height="26" rx="5" fill="#f0f0f4"/>
+              <rect x="20" y="40" width="196" height="26" rx="5" fill="#86efac"/>
+              <text x="224" y="58" font-size="12" fill="#15803d" font-weight="700">USD 690</text>
+              <text x="20" y="108" font-size="11.5" fill="#3a3a3c">Viernes · Rápido Andino + 2 días de depósito</text>
+              <rect x="20" y="118" width="340" height="26" rx="5" fill="#f0f0f4"/>
+              <rect x="20" y="118" width="289" height="26" rx="5" fill="#f87171"/>
+              <text x="317" y="136" font-size="12" fill="#b91c1c" font-weight="700">1.020</text>
+              <text x="20" y="180" font-size="11" fill="#8a8a8f">La opción barata sale USD 330 más cara.</text>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <script>
   function go(v){
     document.querySelectorAll('.view').forEach(function(e){e.classList.remove('on')});
     document.getElementById('v-'+v).classList.add('on');
-    var op = (v==='op');
-    document.getElementById('r-op').classList.toggle('on', op);
-    document.getElementById('r-es').classList.toggle('on', !op);
+    // Cupos cuelga de Operación, no de Estrategia: el rail marca de dónde viene la vista.
+    var es = (v === 'es' || v.indexOf('a-') === 0);
+    document.getElementById('r-op').classList.toggle('on', !es);
+    document.getElementById('r-es').classList.toggle('on', es);
     window.scrollTo(0,0);
     document.querySelectorAll('.apage,.estr').forEach(function(e){e.scrollTop=0});
   }
