@@ -1,101 +1,110 @@
-# Handoff — continuar Tradeway
+# Handoff — pívot a importaciones
 
-> Pega este texto al abrir una sesión nueva. Reemplaza al handoff anterior
-> (que cerraba la fase de diseño). Última actualización: 27 de julio de 2026.
+> Documento de contexto para todas las sesiones que trabajan este repositorio en
+> paralelo. **Léelo antes de proponer o construir nada.**
+> Reemplaza al handoff anterior, que describía el producto de exportaciones y que
+> a partir de ahora es historia, no instrucción.
+> Última actualización: 27 de agosto de 2026.
 
 ---
 
-Continúo Tradeway, una demo de hackathon con fecha límite el **29 de julio**.
-**Antes de proponer nada, lee:**
+## 1. Lo que cambia
 
-- `docs/superpowers/specs/2026-07-26-tradeway-design.md` — el diseño aprobado, fuente de verdad.
-- `src/lib/types.ts` — el contrato de dominio congelado (estados, checklists, eventos).
-- Este archivo completo.
+**Tradeway deja de ser una plataforma de exportaciones y pasa a ser una plataforma
+de importaciones.**
 
-## Qué es Tradeway
+Reutilizamos la idea, el aprendizaje y buena parte del código, pero el dominio es
+otro: ya no acompañamos a una empresa colombiana que vende al exterior, sino a una
+que compra al exterior y trae mercancía al país.
 
-Plataforma B2B que automatiza operaciones de exportación colombianas con una
-suite de siete microagentes de IA y una memoria de tres capas por empresa.
-Instalación de una sola empresa (Exportaciones Andinas S.A.S., ficticia).
-Narrativa de demo: **detecta → actúa → aprende**.
+Esto no es un cambio de etiquetas. Cambia el proceso, cambian los trámites, cambian
+las decisiones que el cliente tiene que tomar y cambia dónde está el dinero. Todo lo
+que en el repositorio hoy diga "exportación", "embarque de salida", "DEX", "SAE" o
+"zarpe" es dominio viejo y está en revisión.
 
-## Estado actual
+## 2. La tesis del producto
 
-**El frontend está construido, pulido y verificado** (Next.js + Tailwind v4,
-sistema liquid glass propio). Corre con `pnpm dev` en localhost:3000. Repo:
-`github.com/NeuralKaizen/supplychain-tradeway` (privado), rama `main` al día.
+> Una plataforma donde nuestros clientes maximizan la eficiencia de sus operaciones
+> de importación, a partir de la **consolidación de los datos que esas mismas
+> operaciones generan**.
 
-Lo que existe y funciona:
+Dos consecuencias que conviene tener presentes al trabajar:
 
-- **Sala** (`/`): piso isométrico con 5 estaciones de la máquina de estados,
-  fichas de embarque en su estación de bloqueo, consola flotante en vista
-  dividida (Terminal con toggle `</>` | Pendientes con acciones), columna
-  derecha con brief "EMBARQUE EN FOCO" + panel de Memoria (superficie tintada
-  azul-violeta: la regla visual es blanco=dato, tintado=IA).
-- **Análisis** (`/analisis`): KPIs, embarques por fase, duración por etapa vs
-  benchmark, y los 2 cuellos de botella del Analista con evidencia y cifras.
-- **Expediente** (`/operacion/[id]`): resumen, línea de tiempo completa,
-  hallazgos y documentos. Las 3 históricas EUDR (EXP-2244/2261/2277) tienen
-  historia completa donde el patrón emerge de las fechas, no está escrito.
-- **⌘K**: paleta global (operaciones, documentos, vistas, ruta a Memoria).
-- **Citas navegables**: Memoria, Análisis y Pendientes enlazan al expediente.
-- Todo alimentado por fixtures (`src/lib/fixtures/`) a través de hooks/lookups
-  con el mismo contrato que tendrá el backend.
+- **El seguimiento de la operación es el sustrato, no el producto.** Trackear
+  importaciones es necesario porque es lo que produce los datos, pero no es donde
+  está el valor que vendemos.
+- **El valor está en la inteligencia que se genera sobre esos datos consolidados:**
+  planeación y estrategia. Que el cliente decida mejor gracias a lo que su propia
+  operación ya le está diciendo.
 
-Verificación visual: sin extensión de Chrome, se hace con
-`google-chrome-stable --headless --timeout=8000 --screenshot=x.png http://localhost:3000`
-y leyendo el PNG. Hay atajo `/#k` para abrir la paleta en capturas.
+Cuando dudes entre dos caminos, gana el que haga más útil el dato consolidado.
 
-## LO PRIMERO DE LA PRÓXIMA SESIÓN: revisar el stack del backend
+## 3. Estado del repositorio hoy
 
-El usuario pausó el backend porque el asistente eligió **Neon + Drizzle** sin
-consultarle. Hay un commit aislado (`d2d59d0`) con la capa completa pero NADA
-aprovisionado — es fácil de cambiar o revertir. La sesión debe empezar por
-explicarle las opciones y dejar que decida:
+Lo que hay es **la aplicación de exportaciones, funcional y construida sobre
+fixtures**. Sirve como base técnica y como referencia de calidad, no como
+especificación del producto nuevo.
 
-- **Lo hecho**: esquema Drizzle en `src/db/schema.ts` (11 tablas espejo del
-  spec §7, incluye `memoria_chunk` con vector(1536)+HNSW y `conclusion`),
-  cliente lazy en `src/db/index.ts`, y `pnpm db:setup` (ext → push → seed
-  desde fixtures, idempotente).
-- **Por qué Neon**: Postgres del marketplace de Vercel, aprovisiona e inyecta
-  env vars solo, soporta pgvector. Alternativa razonable: Supabase.
-- **Por qué Drizzle**: esquema en TS, tipos automáticos, `drizzle-kit push`
-  sin SQL. Alternativas: Prisma o SQL crudo.
-- **Pendiente si se aprueba**: el usuario debe aceptar términos de Neon en
-  https://vercel.com/neuralkaizens-projects/~/integrations/accept-terms/neon?source=cli
-  → luego `vercel integration add neon` → `vercel env pull .env.local --yes`
-  → `pnpm db:setup`. El proyecto ya está vinculado en Vercel
-  (`neuralkaizens-projects/supplychain-tradeway`).
+- **Stack:** Next.js 16 (App Router) + React 19 + Tailwind v4 + TypeScript.
+  `pnpm dev` levanta en `localhost:3000`.
+- **Vistas existentes:** `/` (sala de monitoreo con piso isométrico y consola),
+  `/analisis` (KPIs y cuellos de botella), `/operacion/[id]` (expediente de una
+  operación), más una paleta global `⌘K`.
+- **Datos:** todo sale de `src/lib/fixtures/`. No hay base de datos aprovisionada.
+- **Capa de base de datos:** hay esquema Drizzle en `src/db/` y scripts en
+  `scripts/`, escritos para el dominio exportador. **No está aprovisionado nada** y
+  queda congelado hasta que cierre el diseño nuevo.
+- **Contrato de dominio:** `src/lib/types.ts`. Es del dominio exportador y va a
+  cambiar. **No lo tomes como fuente de verdad.**
+- **SSE:** `/api/eventos/stream` emite correctamente pero el navegador no aplica los
+  mensajes. Pendiente sin resolver; la app no depende de ello.
+- **Diseño de referencia anterior:** `docs/superpowers/specs/2026-07-26-tradeway-design.md`.
+  Documenta el producto de exportaciones. Útil para entender de dónde venimos y qué
+  patrones funcionaron; **no describe hacia dónde vamos.**
 
-## Plan del backend acordado (fases, cada una deja la app funcionando)
+## 4. Qué está decidido y qué no
 
-1. **Base de datos** — esquema + siembra (hecho en código, falta aprovisionar).
-2. **API sobre la base** — `/api/sala`, expediente y análisis dejan de leer
-   fixtures; los componentes no cambian (el contrato ya existe).
-3. **Agentes** — AI SDK vía AI Gateway. Primero el chat de Memoria
-   respondiendo de verdad (mayor retorno demo/esfuerzo), luego la cascada con
-   el orquestador (máquina de estados en código + supervisor de excepciones).
+**Decidido:**
 
-## Otros pendientes
+- El pívot de exportaciones a importaciones.
+- La tesis del punto 2.
+- Seguimos en el mismo repositorio y el mismo stack.
 
-- **SSE aparcado** (tarea #6): el servidor emite bien (verificado con curl),
-  el navegador no aplica los mensajes; se probó Content-Encoding sin éxito.
-  La app NO depende de esto: carga con estado completo y el stream solo corre
-  tras "Reproducir cascada". Retomar cuando haya tiempo.
-- **Desplegar a Vercel** (importar el repo; la raíz es el proyecto).
-- **Datos sintéticos a escala** (spec §11): generador de los 214 embarques con
-  los 2 patrones sembrados (EUDR tardío; inconsistencias ↔ aforo físico).
-- **Diseño de personajes de los agentes** en la sala: el usuario lo dejó
-  explícitamente "para más adelante".
-- **Modo ensayo** completo (spec §10) — la tabla `corrida` ya lo contempla.
+**En diseño abierto — NO lo asumas ni construyas sobre ello:**
 
-## Cómo trabajar con este usuario
+- La estructura de superficies y la navegación del producto.
+- El reparto de agentes y sus responsabilidades.
+- El modelo de datos y la máquina de estados de una importación.
+- El lenguaje visual y el sistema de color.
+- La empresa ficticia, su vertical y los datos sintéticos.
 
-- **Consultarle las decisiones de stack/proveedor ANTES de implementarlas.**
-  Es la corrección más reciente y más importante.
-- Construir producto, no "demo show": desconfía de trabajo invisible; prioriza
+Estos puntos se están trabajando en una sesión de diseño aparte. Cuando cierren, se
+publicarán como spec en `docs/superpowers/specs/` y se anunciará aquí. **Hasta
+entonces, cualquier decisión sobre ellos es provisional y no se congela.**
+
+## 5. Reglas mientras dura el rediseño
+
+Pensadas para que varias sesiones avancen sin pisarse ni construir de más:
+
+1. **No construyas features nuevas sobre el dominio exportador.** Si tu tarea
+   necesita tocar tipos, estados o vocabulario de exportación, pregunta antes.
+2. **No congeles contratos todavía.** `src/lib/types.ts` va a cambiar; no
+   construyas nada que dependa de que se quede como está.
+3. **No aprovisiones infraestructura ni proveedores** (base de datos, gateways,
+   integraciones) sin consultarlo. Las decisiones de stack y proveedor se consultan
+   **antes** de implementarlas, no después.
+4. **Trabajo seguro mientras tanto:** corregir defectos existentes, mejorar
+   herramientas del repositorio, investigar el dominio de importaciones
+   colombiano (proceso, trámites, costos, tiempos), y preparar material que sea
+   útil bajo cualquier diseño.
+5. **Si tu trabajo se cruza con otro frente, dilo en el commit y avisa al equipo.**
+
+## 6. Cómo trabajamos
+
+- **Escribe en español.** Commits en español, descriptivos, uno por hito.
+- **Construir producto, no demo.** Desconfía del trabajo invisible; prioriza
   superficies que se ven y se usan.
-- Iterar UI contra capturas headless y mostrar lo verificado, no lo supuesto.
-- Commits en español, descriptivos, uno por hito. Escribe en español.
-- El estilo visual manda: glassmorfismo/liquid glass guiado por
-  `inspo/spacialagents.jpeg`; los tokens viven en `src/app/globals.css`.
+- **Consulta las decisiones de stack y proveedor antes de implementarlas.**
+- **Verifica antes de afirmar.** Si dices que algo funciona, muestra la evidencia
+  de que corriste algo y salió bien.
+- Iteración de interfaz contra capturas reales, no contra lo supuesto.
